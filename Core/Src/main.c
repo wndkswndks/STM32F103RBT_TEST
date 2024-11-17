@@ -18,6 +18,8 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
+#include "i2c.h"
+#include "spi.h"
 #include "usart.h"
 #include "gpio.h"
 
@@ -86,7 +88,11 @@ int main(void)
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
   MX_USART2_UART_Init();
+  MX_I2C1_Init();
+  MX_SPI1_Init();
+  MX_USART1_UART_Init();
   /* USER CODE BEGIN 2 */
+  Uart_Init();
 
   /* USER CODE END 2 */
 
@@ -97,6 +103,15 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+	static uint32_t timeStamp;
+
+	if(HAL_GetTick()-timeStamp >= 100)
+	{
+		printf("%u",HAL_GetTick()/100);
+		HAL_GPIO_TogglePin(GPIOA, GPIO_PIN_5);
+		Debug(0, HAL_GetTick());
+		timeStamp = HAL_GetTick();
+	}
   }
   /* USER CODE END 3 */
 }

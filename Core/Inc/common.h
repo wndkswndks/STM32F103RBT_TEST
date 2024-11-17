@@ -1,35 +1,29 @@
-#ifndef HDR1_H
-#define HDR1_H
-
+//common.h
+#ifndef COMMON_H
+#define COMMON_H
+//wndkswnkds
 /*  			include start  			*/
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <math.h>
+#include <stdarg.h>
+
 #include "main.h"
+#include "debug.h"#include "usart.h"
+//#include "spi.h"
+//#include "tim.h"
+//#include "gpio.h"
+
+
+
 /*  			include end  			*/
 
 
 
 /*  			define start  			*/
-#define RELEASE	0
-#define PUSH	1
-
-#define SHOTKEY_MODE	0
-#define LONGKEY_MODE	1
-
-#define MINSHOT_TIME	1
-#define MAXSHOT_TIME	10
-
-#define LONG_TIME		25
-
-
-#define SHOT_KEY	1
-#define LONG_KEY	2
-
-#define RIGHT_KEY			1
-#define ENTER_KEY			2
-#define LEFT_KEY			3
-#define LASER_ON_KEY		4
 
 /*  			define end  			*/
-
 
 
 /*  			enum start  			*/
@@ -47,26 +41,57 @@ typedef enum
 	STEP9,
 	STEP10,
 	STEP11,
-} STEP_E;
+	STEP12,
+	STEP13,
+	STEP14,
+	STEP15,
+	STEP16,
+	STEP17,
+	STEP18,
+	STEP19,
+	STEP20,
+	STEP21,
+	STEP22,
+	STEP23,
+	STEP24,
+	STEP25,
+	STEP26,
+	STEP27,
+	STEP28,
+	STEP29,
+	STEP30,
+	STEP31,
+	STEP32,
+	STEP33,
+	STEP34,
+	STEP35,
+	STEP36,
+	STEP37,
+	STEP38,
+	STEP39,
+	STEP40,
 
+} STEP_E;
+typedef enum
+{
+	NONE_OK,
+	NOT_YET = 0,
+	FAIL = 0,
+	ERR = 0,
+	OK = 1,
+} OK_E;
 /*  			enum end  				*/
 
 
 
 /*  			stuct start  			*/
+#define BUFF_SIZE   50
+
 typedef struct
 {
-	uint8_t status;
-	uint32_t timeStamp;
-	uint8_t cnt;
-	uint8_t shotCnt;
-	uint8_t longCnt;
-	uint8_t mode;
-	uint8_t myKey;
-	GPIO_TypeDef* GPIOx;
-	uint16_t PortPins;
-	uint8_t initOk;
-} BUTTON_T;
+	uint8_t buff[BUFF_SIZE];
+	uint16_t cnt;
+} BUFF_T;
 
 /*  			stuct end  				*/
 
@@ -74,16 +99,14 @@ typedef struct
 
 /*  			function start  		*/
 
+
 /*  			function end  			*/
 
 
-/*  			extern start  		*/
-extern BUTTON_T m_button1;
-extern BUTTON_T m_button2;
-extern BUTTON_T m_button3;
-extern BUTTON_T m_button4;
+/*  			extern start  			*/
+
+
 
 /*  			extern end  			*/
 
 #endif
-//common.h
