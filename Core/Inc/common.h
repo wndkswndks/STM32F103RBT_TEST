@@ -24,7 +24,6 @@
 
 #include "gpio.h"
 
-#include "TRH031M.h"
 
 
 /*  			include end  			*/
