@@ -8,13 +8,23 @@
 #include <string.h>
 #include <math.h>
 #include <stdarg.h>
+#include <stdint.h>
 
 #include "main.h"
-#include "debug.h"#include "usart.h"
-//#include "spi.h"
-//#include "tim.h"
-//#include "gpio.h"
+#include "usart.h"
+#include "debug.h"
+#include "cmd.h"
+#include "peripheral.h"
+#include "mytest.h"
 
+#include "i2c.h"
+#include "spi.h"
+#include "tim.h"
+#include "can.h"
+
+#include "gpio.h"
+
+#include "TRH031M.h"
 
 
 /*  			include end  			*/
@@ -22,6 +32,7 @@
 
 
 /*  			define start  			*/
+#define ERR_FUC_LINE() send_debug_info_uart(__FUNCTION__, __LINE__)
 
 /*  			define end  			*/
 
@@ -83,15 +94,66 @@ typedef enum
 /*  			enum end  				*/
 
 
+typedef enum
+{
+
+	RELEASE	= 0,
+	PUSH	= 1,
+
+	NONE_MODE	= 0,
+	SHOTKEY_MODE = 1,
+	LONGKEY_MODE = 2,
+
+	MINSHOT_TIME	= 1,
+	MAXSHOT_TIME	= 10,
+	LONG_TIME		= 12,
+
+	KEY_NONE = 0,
+	KEY_SHOT1,
+	KEY_SHOT2,
+	KEY_SHOT3,
+	KEY_SHOT4,
+
+	KEY_LONG1,
+	KEY_LONG2,
+	KEY_LONG3,
+	KEY_LONG4,
+
+
+	KEY_READ_UP  = 1,
+	KEY_READ_DN  = 2,
+	KEY_READ_POWER  = 4,
+	KEY_READ_LAMP  = 8,
+} CTRL_KEY_E;
+
+typedef enum
+{
+	BUFF_SIZE =   10,
+} BUFF_E;
 
 /*  			stuct start  			*/
-#define BUFF_SIZE   50
 
 typedef struct
 {
 	uint8_t buff[BUFF_SIZE];
 	uint16_t cnt;
 } BUFF_T;
+
+
+typedef struct
+{
+	uint8_t status;
+	uint32_t timeStamp;
+	uint8_t cnt;
+	uint8_t shotCnt;
+	uint8_t longCnt;
+	uint8_t mode;
+	uint8_t initOk;
+
+	uint8_t myKey;
+} BUTTON_T;
+
+
 
 /*  			stuct end  				*/
 
@@ -110,3 +172,5 @@ typedef struct
 /*  			extern end  			*/
 
 #endif
+
+
