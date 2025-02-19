@@ -407,7 +407,7 @@ void ddMCpyc(char* cpyBff, int len)
 }
 #endif
 
-void ddGpio(GPIO_TypeDef *gpio,uint8_t pin)
+void ddGpio(GPIO_TypeDef *gpio,uint16_t pin)
 {
 	if(pin > GPIO_PIN_15)
 	{
@@ -426,7 +426,7 @@ void ddGpio(GPIO_TypeDef *gpio,uint8_t pin)
 	}
 
 }
-void ddGpio2(GPIO_TypeDef *gpio,uint8_t pin)
+void ddGpio2(GPIO_TypeDef *gpio,uint116_t pin)
 {
 	if(pin>GPIO_PIN_15)
 	{

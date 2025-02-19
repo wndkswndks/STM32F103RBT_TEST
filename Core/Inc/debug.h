@@ -152,7 +152,7 @@ void ddMCpyc(char* cpyBff, int len);
 void ddCCpy1(char* cpyBff, int len);
 void ddCCpy2(char* cpyBff, int len);
 void ddCCpy3(char* cpyBff, int len);
-void ddGpio(GPIO_TypeDef *gpio,uint8_t pin);
+void ddGpio(GPIO_TypeDef *gpio,uint16_t pin);
 void ddGpio2(GPIO_TypeDef *gpio,uint8_t pin);
 void ddTimeStart1();
 int ddTimeEnd1();
