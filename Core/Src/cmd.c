@@ -88,8 +88,6 @@ void Uart2_Passing(uint8_t* ptr)
 
 void Uart_PassingConfig(UART_T* uart, uint8_t data, char startChar, char endChar)
 {
-	static uint8_t step = STEP0;
-
 	if(Uart_RxBuff_Get(uart, data, startChar, endChar))
 	{
 		Uart2_Passing(uart->rxBuff);
