@@ -426,7 +426,7 @@ void ddGpio(GPIO_TypeDef *gpio,uint16_t pin)
 	}
 
 }
-void ddGpio2(GPIO_TypeDef *gpio,uint116_t pin)
+void ddGpio2(GPIO_TypeDef *gpio,uint16_t pin)
 {
 	if(pin>GPIO_PIN_15)
 	{
