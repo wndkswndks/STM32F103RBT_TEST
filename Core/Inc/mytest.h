@@ -1,6 +1,7 @@
 
-#ifndef HEAD_H
-#define HEAD_H
+#ifndef MYTEST_H
+#define MYTEST_H
+
 
 /*  			include start  			*/
 #include "common.h"
