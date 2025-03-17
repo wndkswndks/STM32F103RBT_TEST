@@ -407,47 +407,19 @@ void ddMCpyc(char* cpyBff, int len)
 }
 #endif
 
-void ddGpio(GPIO_TypeDef *gpio,uint16_t pin)
+void ddGpio(GPIO_TypeDef *gpio,uint16_t pin, uint8_t ch)
 {
-	if(pin > GPIO_PIN_15)
+	if (HAL_GPIO_ReadPin(gpio, pin))
 	{
-		ERR_FUC_LINE();
-		return;
-	}
-	dd.gpio= gpio;
-
-	if((dd.gpio->IDR)&pin)
-	{
-		dd.gpioStatus = 1;
+		dd.gpioRead[ch] = 2;
 	}
 	else
 	{
-		dd.gpioStatus = 0;
+		dd.gpioRead[ch] = 1;
 	}
 
 }
-void ddGpio2(GPIO_TypeDef *gpio,uint16_t pin)
-{
-	if(pin>GPIO_PIN_15)
-	{
-		ERR_FUC_LINE();
-		return;
-	}
 
-	ERR_FUC_LINE();
-	dd.gpio2= gpio;
-
-	if((dd.gpio2->IDR)&pin)
-	{
-		dd.gpioStatus2 = 1;
-	}
-	else
-	{
-		dd.gpioStatus2 = 0;
-	}
-
-
-}
 
 void ddTimeStart1()
 {

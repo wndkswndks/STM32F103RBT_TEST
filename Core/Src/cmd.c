@@ -3,10 +3,13 @@
 UART_T m_uart2;
 
 
-uint8_t Rx_data[1];
+uint8_t Rx_data2[1];
+uint8_t Rx_data1[1];
+
 void Uart_Init()
 {
-	HAL_UART_Receive_IT(&huart2, Rx_data, 1);
+	HAL_UART_Receive_IT(&huart2, Rx_data2, 1);
+	HAL_UART_Receive_IT(&huart1, Rx_data1, 1);
 }
 
 int putchar(int ch)
@@ -125,10 +128,10 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 	static uint8_t endFlag = 0;
 	 if (huart == &huart2)
 	 {
-		HAL_UART_Receive_IT(&huart2, Rx_data, 1);
-		Uart_RxBuff_View(&m_uart2, Rx_data[0]);
+		HAL_UART_Receive_IT(&huart2, Rx_data2, 1);
+		Uart_RxBuff_View(&m_uart2, Rx_data2[0]);
 #if 1
-	 	Uart_PassingConfig(&m_uart2, Rx_data[0],'[', ']');
+	 	Uart_PassingConfig(&m_uart2, Rx_data2[0],'[', ']');
 #endif
 
 #if 0

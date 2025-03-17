@@ -41,6 +41,13 @@ extern CAN_HandleTypeDef hcan;
 void MX_CAN_Init(void);
 
 /* USER CODE BEGIN Prototypes */
+#define CAN_MAIN_BD_ID_START 0x6D0
+#define CAN_MUX_CARD_ID_START 0x100
+#define MAX_CAN_TX_LEN 8
+#define STX 0x02
+#define ETX 0x03
+void put_can_msg(uint8_t* msg_data);
+void CanConfig();
 
 /* USER CODE END Prototypes */
 

@@ -72,6 +72,7 @@ void SystemClock_Config(void);
   */
 int main(void)
 {
+
   /* USER CODE BEGIN 1 */
 
   /* USER CODE END 1 */
@@ -107,8 +108,8 @@ int main(void)
   MX_TIM3_Init();
   /* USER CODE BEGIN 2 */
 
-  HAL_TIM_Base_Start_IT(&htim4); // 0.1msÁÖ±â
-  Uart_Init();
+  HAL_TIM_Base_Start_IT(&htim4); // 0.1msï¿½Ö±ï¿½
+  Uart_Init();//
   ddInit();
 
   Test_Init();
@@ -125,7 +126,7 @@ int main(void)
 
     /* USER CODE BEGIN 3 */
 
-  	Test_While();
+  	Test_While();//
 
 
   }
@@ -156,6 +157,7 @@ void SystemClock_Config(void)
   {
     Error_Handler();
   }
+
   /** Initializes the CPU, AHB and APB buses clocks
   */
   RCC_ClkInitStruct.ClockType = RCC_CLOCKTYPE_HCLK|RCC_CLOCKTYPE_SYSCLK
@@ -212,4 +214,3 @@ void assert_failed(uint8_t *file, uint32_t line)
   /* USER CODE END 6 */
 }
 #endif /* USE_FULL_ASSERT */
-
