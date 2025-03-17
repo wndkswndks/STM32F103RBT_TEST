@@ -78,10 +78,7 @@ typedef struct
 	int mcpyS[DEBUG_CPY_S_MAIN_SIZE][DEBUG_CPY_S_SIZE];//
 	char mcpySCnt;
 	uint8_t button1,button2,button3;
-	GPIO_TypeDef *gpio;
-	uint8_t gpioStatus;
-	GPIO_TypeDef *gpio2;
-	uint8_t gpioStatus2;
+	uint8_t gpioRead[10];
 
 	int timeStart1,timeStart2,timeStart3;
 	int timeTerm1,timeTerm2,timeTerm3;
@@ -152,8 +149,7 @@ void ddMCpyc(char* cpyBff, int len);
 void ddCCpy1(char* cpyBff, int len);
 void ddCCpy2(char* cpyBff, int len);
 void ddCCpy3(char* cpyBff, int len);
-void ddGpio(GPIO_TypeDef *gpio,uint16_t pin);
-void ddGpio2(GPIO_TypeDef *gpio,uint16_t pin);
+void ddGpio(GPIO_TypeDef *gpio,uint16_t pin, uint8_t ch);
 void ddTimeStart1();
 int ddTimeEnd1();
 void ddTimeStart2();
