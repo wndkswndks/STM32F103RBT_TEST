@@ -1,4 +1,5 @@
-//cmd.c
+//cmd.c
+
 #include "cmd.h"
 UART_T m_uart2;
 
@@ -60,40 +61,41 @@ void Rx_BuffClear(UART_T *uart)
 
 
 uint8_t passingData1, passingData2;
-void Uart2_Passing(uint8_t* ptr)
+void Uart_Passing(UART_T* uart, uint8_t* ptr)//stm32ï¿½ï¿½
 {
-	int i = 0;
-	for(i =0 ;i < RX_BUFF_SIZE;i++)
-	{
-		if(m_uart2.rxBuff[i]==NULL)i++;
-		else break;
-	}
-	if(i==RX_BUFF_SIZE)// µé¾î¿Â µ¥ÀÌÅÍ°¡ ¾øÀ¸¸é ³ª°¡±â
-	{
-		return;
-	}
-	char* ptrStart = strstr((char*)(m_uart2.rxBuff+i),"[");
-	char* ptrEnd = strstr((char*)(m_uart2.rxBuff+i),"]");
+  int i = 0;
+  uint16_t commaCnt = 0;
+  for(i =0 ;i < RX_BUFF_SIZE;i++)
+  {
+    if(uart->rxBuff[i] == ',')commaCnt++;
+  }
 
-	if(ptrStart !=NULL && ptrEnd !=NULL)
-	{
-		sscanf(ptr,"[%hhu,%hhu]",&passingData1,&passingData2);
-	}
-	else
-	{
-		ERR_FUC_LINE();
-		printf("%s \r\n",m_uart2.rxBuff);
-	}
+  char* ptrStart = strchr((char*)(uart->rxBuff),'[');
+  char* ptrEnd = strrchr ((char*)(uart->rxBuff),']');
 
-	Rx_BuffClear(&m_uart2);
+  if(ptrStart !=NULL && ptrEnd !=NULL)
+  {
+    if(commaCnt ==4)
+      sscanf(ptr,"[%d,%d,%d,%d,%d]",&(uart->rxCmdAdd),&(uart->rxCmdData),&(uart->rxCmdData2),&(uart->rxCmdData3),&(uart->rxCmdData4));
+    else if(commaCnt ==1)
+      sscanf(ptr,"[%d,%d]",&(uart->rxCmdAdd),&(uart->rxCmdData));
+
+  }
+  else
+  {
+//    ERR_FUC_LINE();
+    printf("%s \r\n",uart->rxBuff);
+  }
+
+  Rx_BuffClear(uart);
 }
 
 
-void Uart_PassingConfig(UART_T* uart, uint8_t data, char startChar, char endChar)
+void  Uart_Passing_STX_ETX_Config(UART_T* uart, uint8_t data, char startChar, char endChar)
 {
 	if(Uart_RxBuff_Get(uart, data, startChar, endChar))
 	{
-		Uart2_Passing(uart->rxBuff);
+		Uart_Passing(uart, uart->rxBuff);
 	}
 }
 
@@ -131,7 +133,7 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 		HAL_UART_Receive_IT(&huart2, Rx_data2, 1);
 		Uart_RxBuff_View(&m_uart2, Rx_data2[0]);
 #if 1
-	 	Uart_PassingConfig(&m_uart2, Rx_data2[0],'[', ']');
+	 	 Uart_Passing_STX_ETX_Config(&m_uart2, Rx_data2[0],'[', ']');
 #endif
 
 #if 0
