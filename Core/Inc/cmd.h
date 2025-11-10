@@ -36,6 +36,12 @@ typedef struct
 	uint8_t startFlag;
 	uint8_t endFlag;
 	uint8_t rs485En;//ÇÊ¿ä½Ã
+	int rxCmdAdd;
+	int rxCmdData;
+	int rxCmdData2;
+	int rxCmdData3;
+	int rxCmdData4;
+
 } UART_T;
 
 /*  			stuct end  				*/
