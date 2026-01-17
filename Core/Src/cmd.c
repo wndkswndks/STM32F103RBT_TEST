@@ -15,7 +15,7 @@ void Uart_Init()
 
 int putchar(int ch)
 {
-    while(HAL_OK != HAL_UART_Transmit_IT(&huart2, (uint8_t *)&ch, 1))
+    while(HAL_OK != HAL_UART_Transmit_IT(&huart1, (uint8_t *)&ch, 1))
     {}
     return ch;
 
