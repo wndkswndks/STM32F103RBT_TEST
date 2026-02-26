@@ -1,101 +1,197 @@
 //cmd.c
 
 #include "cmd.h"
+
+UART_T m_uart1;
 UART_T m_uart2;
+UART_T m_uart3;
 
 
+uint8_t Rx_data3[1];
 uint8_t Rx_data2[1];
 uint8_t Rx_data1[1];
 
 void Uart_Init()
 {
+	HAL_UART_Receive_IT(&huart3, Rx_data3, 1);
 	HAL_UART_Receive_IT(&huart2, Rx_data2, 1);
 	HAL_UART_Receive_IT(&huart1, Rx_data1, 1);
 }
 
 int putchar(int ch)
 {
-    while(HAL_OK != HAL_UART_Transmit_IT(&huart1, (uint8_t *)&ch, 1))
+    while(HAL_OK != HAL_UART_Transmit(&huart1, (uint8_t *)&ch, 1, 100))
     {}
     return ch;
 
 }
-uint8_t Uart_RxBuff_Get(UART_T* uart, uint8_t data,char startChar, char endChar)
+
+
+
+void Uart_Clear_Rx(UART_T* uart, uint8_t idx)
 {
-	if(data ==startChar)
-	{
-		uart->rxCnt = 0;
-		uart->startFlag = 1;
-		memset(uart->rxBuff, 0, RX_BUFF_SIZE);
-	}
-	else if(uart->startFlag &&data ==endChar)
-	{
-		uart->endFlag = 1;
-	}
-	if(uart->startFlag)
-	{
-		uart->rxBuff[uart->rxCnt] = data;
-		uart->rxCnt++;
-		uart->rxCnt%=RX_BUFF_SIZE;
-	}
-
-	if(uart->startFlag&&uart->endFlag)
-	{
-		uart->startFlag = 0;
-		uart->endFlag = 0;
-		return 1;
-	}
-	else
-	{
-		return 0;
-	}
-
+	uart->rxRingBuff[idx][IDX_RX_CMD] = 0;
+	uart->rxRingBuff[idx][IDX_RX_DATA] = 0;
+	uart->rxCmdChk &= ~(1<<idx);
 }
 
 
-void Rx_BuffClear(UART_T *uart)
+void Uart1_Passing_Pop(int cmd, int data)
 {
-	memset(uart->rxBuff,0,RX_BUFF_SIZE);
-	uart->rxCnt = 0;
+	uint8_t str[30] = {0,};
+	uint8_t len;
+	len = sprintf(str,"u1 re %d %d\r\n",cmd, data);
+	HAL_UART_Transmit(&huart1,str,len,100);
+}
+void Uart2_Passing_Pop(int cmd, int data)
+{
+	uint8_t str[30] = {0,};
+	uint8_t len;
+	len = sprintf(str,"u2 re %d %d\r\n",cmd, data);
+	HAL_UART_Transmit(&huart2,str,len,100);
+}
+void Uart3_Passing_Pop(int cmd, int data)
+{
+	uint8_t str[30] = {0,};
+	uint8_t len;
+	len = sprintf(str,"u3 re %d %d\r\n",cmd, data);
+	HAL_UART_Transmit(&huart3,str,len,100);
 }
 
 
-uint8_t passingData1, passingData2;
-void Uart_Passing(UART_T* uart, uint8_t* ptr)//stm32占쏙옙
+void UartRx1DataProcess()
 {
-  int i = 0;
-  uint16_t commaCnt = 0;
-  for(i =0 ;i < RX_BUFF_SIZE;i++)
-  {
-    if(uart->rxBuff[i] == ',')commaCnt++;
-  }
+	int cmd;
+	int data;
+	if(m_uart1.rxCmdChk == 0x0000)return;
 
-  char* ptrStart = strchr((char*)(uart->rxBuff),'[');
-  char* ptrEnd = strrchr ((char*)(uart->rxBuff),']');
-
-  if(ptrStart !=NULL && ptrEnd !=NULL)
-  {
-    if(commaCnt ==4)
-      sscanf(ptr,"[%d,%d,%d,%d,%d]",&(uart->rxCmdAdd),&(uart->rxCmdData),&(uart->rxCmdData2),&(uart->rxCmdData3),&(uart->rxCmdData4));
-    else if(commaCnt ==1)
-      sscanf(ptr,"[%d,%d]",&(uart->rxCmdAdd),&(uart->rxCmdData));
-
-  }
-  else
-  {
-//    ERR_FUC_LINE();
-    printf("%s \r\n",uart->rxBuff);
-  }
-
-  Rx_BuffClear(uart);
-}
-
-
-void  Uart_Passing_STX_ETX_Config(UART_T* uart, uint8_t data, char startChar, char endChar)
-{
-	if(Uart_RxBuff_Get(uart, data, startChar, endChar))
+	for(int i =0 ;i < 10;i++)
 	{
-		Uart_Passing(uart, uart->rxBuff);
+		if(m_uart1.rxRingBuff[i][IDX_RX_CMD] !=0)
+		{
+			cmd = m_uart1.rxRingBuff[i][IDX_RX_CMD];
+			data = m_uart1.rxRingBuff[i][IDX_RX_DATA];
+			Uart1_Passing_Pop(cmd, data);
+			Uart_Clear_Rx(&m_uart1, i);
+		}
+
+	}
+}
+
+void UartRx2DataProcess()
+{
+	int cmd;
+	int data;
+	if(m_uart2.rxCmdChk == 0x0000)return;
+	for(int i =0 ;i < 10;i++)
+	{
+		if(m_uart2.rxRingBuff[i][IDX_RX_CMD] !=0)
+		{
+			cmd = m_uart2.rxRingBuff[i][IDX_RX_CMD];
+			data = m_uart2.rxRingBuff[i][IDX_RX_DATA];
+			Uart2_Passing_Pop(cmd, data);
+			Uart_Clear_Rx(&m_uart2, i);
+		}
+	}
+}
+
+
+void UartRx3DataProcess()
+{
+	int cmd;
+	int data;
+	if(m_uart3.rxCmdChk == 0x0000)return;
+	for(int i =0 ;i < 10;i++)
+	{
+		if(m_uart3.rxRingBuff[i][IDX_RX_CMD] !=0)
+		{
+			cmd = m_uart3.rxRingBuff[i][IDX_RX_CMD];
+			data = m_uart3.rxRingBuff[i][IDX_RX_DATA];
+			Uart3_Passing_Pop(cmd, data);
+			Uart_Clear_Rx(&m_uart3, i);
+		}
+	}
+}
+
+
+void Uart_Simple_Rx_Passing(UART_T* uart, uint8_t rxData)
+{
+	switch (uart->rxStep)
+	{
+		case STEP0:
+			if(rxData == '[')
+			{
+				uart->rxCmdAdd = 0;
+				uart->rxCmdData  = 0;
+				uart->rxStep = STEP1;
+			}
+
+		break;
+
+		case STEP1:
+			if('0' <= rxData && rxData <= '9')
+			{
+				rxData = rxData -'0';
+				uart->rxCmdAdd *= 10;
+				uart->rxCmdAdd += rxData;
+			}
+			else if(rxData == ',')
+			{
+				uart->rxStep = STEP2;
+			}
+			else
+			{
+				uart->rxStep = STEP0;
+			}
+
+		break;
+
+		case STEP2:
+			if('0' <= rxData && rxData <= '9')
+			{
+				rxData = rxData -'0';
+				uart->rxCmdData *= 10;
+				uart->rxCmdData += rxData;
+			}
+			else if(rxData == '-')//must start
+			{
+				uart->rxCmdData = -1;
+			}
+			else if(rxData == ']')
+			{
+				uart->rxCmdChk |= (1<< uart->rxRingCnt);
+				uart->rxRingBuff[uart->rxRingCnt][IDX_RX_CMD] = uart->rxCmdAdd;
+				uart->rxRingBuff[uart->rxRingCnt][IDX_RX_DATA] = uart->rxCmdData;
+				uart->rxRingCnt++;
+				uart->rxRingCnt %= 10;
+
+				uart->rxStep = STEP0;
+			}
+			else
+			{
+				uart->rxStep = STEP0;
+			}
+		break;
+
+
+	}
+}
+
+
+void Uart_Passing_Pop()
+{
+	if(!uartCmdChk)return;
+
+	for(int i =0 ;i < 10;i++)
+	{
+		if(uartRingBuff[i][0])
+		{
+			printf("[%d] %d %d \r\n",uartCnt, uartRingBuff[i][0],uartRingBuff[i][1]);
+			uartRingBuff[i][0] = 0;
+			uartRingBuff[i][1] = 0;
+			uartCmdChk &= ~(1<<i);
+			uartCnt++;
+		}
 	}
 }
 
@@ -114,31 +210,119 @@ void Uart_RxBuff_View(UART_T* uart, uint8_t data)
 	uart->rxViewBuff[uart->rxViewCnt++] = data;
 	uart->rxViewCnt %= RX_BUFF_SIZE;
 }
-void Uart_ClearCharBuff(uint8_t* buff, uint16_t*cnt, int size)
+
+
+
+static void UART1_RxRestart(void)
 {
-	memset(buff, 0, size);
-	*cnt = 0;
+    // 1) 수신 중단/상태 초기화
+    (void)HAL_UART_AbortReceive_IT(&huart1);
+
+    // 2) 에러 플래그 정리 (ORE/FE/NE/PE 등)
+    __HAL_UART_CLEAR_OREFLAG(&huart1);
+    __HAL_UART_CLEAR_FEFLAG(&huart1);
+    __HAL_UART_CLEAR_NEFLAG(&huart1);
+    __HAL_UART_CLEAR_PEFLAG(&huart1);
+
+    // 3) IDLE 등 라인 상태도 정리(선택)
+    __HAL_UART_CLEAR_IDLEFLAG(&huart1);
+
+    // 4) RX 인터럽트 재가동
+    __HAL_UART_ENABLE_IT(&huart1, UART_IT_RXNE);
+    __HAL_UART_ENABLE_IT(&huart1, UART_IT_ERR);
+
+    // 5) 수신 재시작
+    (void)HAL_UART_Receive_IT(&huart1, Rx_data1, 1);
 }
 
+static void UART2_RxRestart(void)
+{
+    // 1) 수신 중단/상태 초기화
+    (void)HAL_UART_AbortReceive_IT(&huart2);
 
+    // 2) 에러 플래그 정리 (ORE/FE/NE/PE 등)
+    __HAL_UART_CLEAR_OREFLAG(&huart2);
+    __HAL_UART_CLEAR_FEFLAG(&huart2);
+    __HAL_UART_CLEAR_NEFLAG(&huart2);
+    __HAL_UART_CLEAR_PEFLAG(&huart2);
 
+    // 3) IDLE 등 라인 상태도 정리(선택)
+    __HAL_UART_CLEAR_IDLEFLAG(&huart2);
+
+    // 4) RX 인터럽트 재가동
+    __HAL_UART_ENABLE_IT(&huart2, UART_IT_RXNE);
+    __HAL_UART_ENABLE_IT(&huart2, UART_IT_ERR);
+
+    // 5) 수신 재시작
+    (void)HAL_UART_Receive_IT(&huart2, Rx_data2, 1);
+}
+
+static void UART3_RxRestart(void)
+{
+    // 1) 수신 중단/상태 초기화
+    (void)HAL_UART_AbortReceive_IT(&huart3);
+
+    // 2) 에러 플래그 정리 (ORE/FE/NE/PE 등)
+    __HAL_UART_CLEAR_OREFLAG(&huart3);
+    __HAL_UART_CLEAR_FEFLAG(&huart3);
+    __HAL_UART_CLEAR_NEFLAG(&huart3);
+    __HAL_UART_CLEAR_PEFLAG(&huart3);
+
+    // 3) IDLE 등 라인 상태도 정리(선택)
+    __HAL_UART_CLEAR_IDLEFLAG(&huart3);
+
+    // 4) RX 인터럽트 재가동
+    __HAL_UART_ENABLE_IT(&huart3, UART_IT_RXNE);
+    __HAL_UART_ENABLE_IT(&huart3, UART_IT_ERR);
+
+    // 5) 수신 재시작
+    (void)HAL_UART_Receive_IT(&huart3, Rx_data3, 1);
+}
+
+uint16_t uart1ErrCnt, uart2ErrCnt, uart3ErrCnt;
+void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)
+{
+    if(huart->Instance == USART1)
+    {
+    	uart1ErrCnt++;
+        UART1_RxRestart();
+    }
+
+    if(huart->Instance == USART2)
+    {
+    	uart2ErrCnt++;
+    	UART2_RxRestart();
+    }
+    if(huart->Instance == USART3)
+    {
+    	uart3ErrCnt++;
+    	UART3_RxRestart();
+    }
+}
 
 void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 {
-	uint8_t cmd = 0;
-	static uint8_t startFlag = 0;
-	static uint8_t endFlag = 0;
+
 	 if (huart == &huart2)
 	 {
 		HAL_UART_Receive_IT(&huart2, Rx_data2, 1);
 		Uart_RxBuff_View(&m_uart2, Rx_data2[0]);
-#if 1
-	 	 Uart_Passing_STX_ETX_Config(&m_uart2, Rx_data2[0],'[', ']');
-#endif
+	 	Uart_Simple_Rx_Passing(&m_uart2, Rx_data2[0]);
 
-#if 0
-		ddCMD_RX_Parssing(Rx_data[0]);
-#endif
+
+	 }
+	 if(huart == &huart1)
+	 {
+		HAL_UART_Receive_IT(&huart1, Rx_data1, 1);
+		Uart_RxBuff_View(&m_uart1, Rx_data1[0]);
+	 	Uart_Simple_Rx_Passing(&m_uart1, Rx_data1[0]);
+
+	 }
+	 if(huart == &huart3)
+	 {
+		HAL_UART_Receive_IT(&huart3, Rx_data3, 1);
+		Uart_RxBuff_View(&m_uart3, Rx_data3[0]);
+		Uart_Simple_Rx_Passing(&m_uart3, Rx_data3[0]);
 
 	 }
 }
@@ -154,24 +338,11 @@ void HAL_UART_TxCpltCallback(UART_HandleTypeDef *huart)//485
 
 }
 
-extern uint32_t readRfidID;
 void Uart_Gulobal()
 {
-	if(m_uart2.clearFlag1)
-	{
-		m_uart2.clearFlag1 = 0;
-		Uart_ClearCharBuff(m_uart2.rxBuff,&m_uart2.rxCnt ,RX_BUFF_SIZE);
-	}
-
-	if(m_uart2.clearFlag2)
-	{
-		m_uart2.clearFlag2 = 0;
-		Uart_ClearCharBuff(m_uart2.rxViewBuff,&m_uart2.rxViewCnt ,RX_BUFF_SIZE);
-	}
-	static uint32_t timeStamp;
-
 
 }
+
 
 
 

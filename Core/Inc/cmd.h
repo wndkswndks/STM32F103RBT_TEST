@@ -8,8 +8,7 @@
 
 
 /*  			define start  			*/
-#define RX_BUFF_SIZE	20
-#define TX_BUFF_SIZE	20
+#define RX_BUFF_SIZE	30
 
 
 
@@ -17,7 +16,11 @@
 
 
 /*  			enum start  			*/
-
+typedef enum
+{
+	IDX_RX_CMD = 0,
+	IDX_RX_DATA = 1,
+} UART_E;
 /*  			enum end  				*/
 
 
@@ -25,22 +28,15 @@
 /*  			stuct start  			*/
 typedef struct
 {
-	uint8_t rxBuff[RX_BUFF_SIZE];
-	uint8_t txBuff[TX_BUFF_SIZE];
 	uint8_t rxViewBuff[RX_BUFF_SIZE];
 	uint16_t rxViewCnt;
-	uint16_t rxCnt;
-	uint8_t clearFlag1;
-	uint8_t clearFlag2;
-	uint8_t txFlag;
-	uint8_t startFlag;
-	uint8_t endFlag;
 	uint8_t rs485En;//ÇÊ¿ä½Ã
+	int rxRingBuff[10][2];
 	int rxCmdAdd;
 	int rxCmdData;
-	int rxCmdData2;
-	int rxCmdData3;
-	int rxCmdData4;
+	uint8_t rxRingCnt;
+	uint16_t rxCmdChk;
+	uint8_t rxStep;
 
 } UART_T;
 
@@ -50,6 +46,10 @@ typedef struct
 
 /*  			function start  		*/
 void TxTest();
+
+void UartRx1DataProcess();
+void UartRx2DataProcess();
+void UartRx3DataProcess();
 
 
 /*  			function end  			*/
@@ -64,5 +64,6 @@ void Uart_Gulobal();
 
 #endif
 //remocon.h
+
 
 
