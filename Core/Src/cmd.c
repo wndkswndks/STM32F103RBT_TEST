@@ -178,23 +178,6 @@ void Uart_Simple_Rx_Passing(UART_T* uart, uint8_t rxData)
 }
 
 
-void Uart_Passing_Pop()
-{
-	if(!uartCmdChk)return;
-
-	for(int i =0 ;i < 10;i++)
-	{
-		if(uartRingBuff[i][0])
-		{
-			printf("[%d] %d %d \r\n",uartCnt, uartRingBuff[i][0],uartRingBuff[i][1]);
-			uartRingBuff[i][0] = 0;
-			uartRingBuff[i][1] = 0;
-			uartCmdChk &= ~(1<<i);
-			uartCnt++;
-		}
-	}
-}
-
 void TxTest()
 {
 	static uint32_t timeStamp;
