@@ -112,5 +112,32 @@ void HAL_I2C_MspDeInit(I2C_HandleTypeDef* i2cHandle)
 }
 
 /* USER CODE BEGIN 1 */
+void SPI_Recover_Bus(SPI_HandleTypeDef *hspi) {
+    // 1. SPI 주변장치 비활성화
+    __HAL_SPI_DISABLE(hspi);
+
+    // 2. SPI 하드웨어 리셋 (레지스터 초기화)
+    // 각 MCU 계열에 맞는 리셋 매크로 사용 (예: SPI1인 경우)
+    if (hspi->Instance == SPI1) {
+        __HAL_RCC_SPI1_FORCE_RESET();
+        HAL_Delay(2);
+        __HAL_RCC_SPI1_RELEASE_RESET();
+    }
+    // SPI2, SPI3 등 추가 가능
+
+    // 3. CS(Chip Select) 핀을 강제로 High로 만들어 슬레이브 통신 종료
+    // CS 핀은 보통 사용자가 GPIO로 직접 제어하므로 해당 핀을 SET 합니다.
+    HAL_GPIO_WritePin(SPI1_1NSS_GPIO_Port, SPI1_1NSS_Pin, GPIO_PIN_SET); // 본인의 CS핀으로 수정
+
+    // 4. SPI MSP(핀 및 클럭) 초기화 및 재설정
+    HAL_SPI_MspDeInit(hspi);
+    HAL_SPI_MspInit(hspi);
+
+    // 5. SPI 설정값 재로드 및 활성화
+    if (HAL_SPI_Init(hspi) != HAL_OK) {
+        // 초기화 실패 시 시스템 에러 처리
+        Error_Handler();
+    }
+}
 
 /* USER CODE END 1 */

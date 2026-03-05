@@ -28,6 +28,7 @@ void I2c_write(uint8_t reg, uint16_t txWord) // address,cmd는 u8,16 바뀔수있음
 
 	if(HAL_I2C_Mem_Write(&hi2c1, ADS_ADDRESS, reg, 1, txBuff, 2, 100 ) != HAL_OK)
 	{
+		SPI_Recover_Bus(&hi2c1);
 		i2cWriteErr++;
 		ERR_FUC_LINE();
 	}

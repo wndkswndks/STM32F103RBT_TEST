@@ -124,5 +124,17 @@ void HAL_ADC_MspDeInit(ADC_HandleTypeDef* adcHandle)
 }
 
 /* USER CODE BEGIN 1 */
+uint32_t ADC_Read()
+{
+
+	uint32_t adc;
+	HAL_ADC_Start(&hadc1);
+	if (HAL_ADC_PollForConversion(&hadc1, 1000000) == HAL_OK)
+	{
+		adc = HAL_ADC_GetValue(&hadc1);
+		HAL_ADC_Stop(&hadc1);
+		return adc;
+	}
+}
 
 /* USER CODE END 1 */

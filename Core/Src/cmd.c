@@ -20,7 +20,7 @@ void Uart_Init()
 
 int putchar(int ch)
 {
-    while(HAL_OK != HAL_UART_Transmit(&huart1, (uint8_t *)&ch, 1, 100))
+    while(HAL_OK != HAL_UART_Transmit(&huart2, (uint8_t *)&ch, 1, 100))
     {}
     return ch;
 
@@ -261,6 +261,68 @@ static void UART3_RxRestart(void)
     // 5) 수신 재시작
     (void)HAL_UART_Receive_IT(&huart3, Rx_data3, 1);
 }
+
+
+
+void Debug_Print_Value(uint8_t idx, int value, int magin)
+{
+	static int minBuff[10] ={10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000};
+	static int maxBuff[10]={-10000, -10000, -10000, -10000, -10000, -10000, -10000, -10000, -10000, -10000};
+	static int chkCnt[10], chkFlag[10];
+
+	static int minCntBuff[10], maxCntBuff[10], okCntBuff[10];
+	uint8_t str[50] = {0,};
+	int len;
+	float okRatio;
+	if(idx >= 10) return;
+
+	if(!chkFlag[idx])
+	{
+		if(minBuff[idx]> value) minBuff[idx] = value;
+		if(maxBuff[idx]<value) maxBuff[idx] = value;
+		chkCnt[idx]++;
+		if(chkCnt[idx] >=200)
+		{
+			chkFlag[idx] = 1;
+		}
+		len = snprintf(str,sizeof(str),"[make] min = %d max = %d value = %d \r\n",minBuff[idx],maxBuff[idx], value);
+		if(len < 0) len = 0;
+		if(len > sizeof(str)) len = sizeof(str);
+		HAL_UART_Transmit(&huart2,str,len,100);
+	}
+	else
+	{
+		if(minBuff[idx] - magin > value)
+		{
+			minCntBuff[idx]++;
+		}
+		else if(maxBuff[idx] + magin < value)
+		{
+			maxCntBuff[idx]++;
+		}
+		else
+		{
+			okCntBuff[idx]++;
+		}
+
+		int total = okCntBuff[idx] + minCntBuff[idx] + maxCntBuff[idx];
+		if(total > 0)
+			okRatio = ((float)okCntBuff[idx] / (float)total) * 100.0f;
+		else
+			okRatio = 0.0f;
+
+		len = snprintf(str, sizeof(str),"Lmt[%d %d] Cnt[%d %d] <%d> %.2f\r\n",minBuff[idx], maxBuff[idx], minCntBuff[idx], maxCntBuff[idx], value, okRatio);
+		if(len < 0) len = 0;
+		if(len > sizeof(str)) len = sizeof(str);
+
+		HAL_UART_Transmit(&huart2,str,len,100);
+
+
+	}
+
+}
+
+
 
 uint16_t uart1ErrCnt, uart2ErrCnt, uart3ErrCnt;
 void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)
