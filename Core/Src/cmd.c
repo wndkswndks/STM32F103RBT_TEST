@@ -36,13 +36,7 @@ void Uart_Clear_Rx(UART_T* uart, uint8_t idx)
 }
 
 
-void Uart1_Passing_Pop(int cmd, int data)
-{
-	uint8_t str[30] = {0,};
-	uint8_t len;
-	len = sprintf(str,"u1 re %d %d\r\n",cmd, data);
-	HAL_UART_Transmit(&huart1,str,len,100);
-}
+
 void Uart2_Passing_Pop(int cmd, int data)
 {
 	uint8_t str[30] = {0,};

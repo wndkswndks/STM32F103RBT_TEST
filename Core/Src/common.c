@@ -219,6 +219,48 @@ int compare_8(const void *a, const void *b)    // 오름차순 비교 함수 (uint8_t 기
     return 0;           // a와 b가 같으면 0 반환
 }
 
+int compare_8_desc(const void *a, const void *b)    // 오름차순 비교 함수 (uint8_t 기준)
+{
+    uint8_t num1 = *(uint8_t *)a;
+    uint8_t num2 = *(uint8_t *)b;
+
+    if (num1 > num2)    // a가 b보다 작으면
+        return -1;      // -1 반환
+
+    if (num1 > num2)    // a가 b보다 크면
+        return 1;       // 1 반환
+
+    return 0;           // a와 b가 같으면 0 반환
+}
+
+int compare_int(const void *a, const void *b)    // 오름차순 비교 함수 (uint8_t 기준)
+{
+    int num1 = *(int *)a;
+    int num2 = *(int *)b;
+
+    if (num1 < num2)    // a가 b보다 작으면
+        return -1;      // -1 반환
+
+    if (num1 > num2)    // a가 b보다 크면
+        return 1;       // 1 반환
+
+    return 0;           // a와 b가 같으면 0 반환
+}
+
+int compare_int_desc(const void *a, const void *b)
+{
+    int num1 = *(int *)a;
+    int num2 = *(int *)b;
+
+    if (num1 > num2)
+        return -1;   // 큰 값을 앞으로
+
+    if (num1 < num2)
+        return 1;
+
+    return 0;
+}
+
 uint8_t rxBuff8[200];
 uint32_t rxBuff32[200];
 void qsortTest()// 오름차순으로 정리
