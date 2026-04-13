@@ -1137,7 +1137,7 @@ void LCD_CoinChange(uint8_t coler)
 	}
 	else
 	{
-		Tx_Lcd_Msg(CMD_COIN_YOU_R+coler, m_my.coin[coler]);
+		Tx_Lcd_Msg(CMD_COIN_YOU_R+coler, m_you.coin[coler]);
 	}
 	Tx_Lcd_Msg(CMD_COIN_MK_R+coler, m_com.coinMaket[coler]);
 
@@ -1362,7 +1362,16 @@ void Win_CandidateCard(PERSONAL_T * my ,int* scoreBuff, uint8_t* candidateBuff, 
 	{
 		candidateCard = candidateBuff[i];
 		score = Judgment_Card_Config(candidateCard, my);
-		scoreBuff[i] = score*100 + candidateCard;
+		if (score<0)
+		{
+			score *= -1;
+			scoreBuff[i] = score*100 + candidateCard;
+			scoreBuff[i] *= -1;
+		}
+		else
+		{
+			scoreBuff[i] = score*100 + candidateCard;
+		}
 	}
 
 	qsort(scoreBuff, count, sizeof(int), compare_int_desc);
@@ -1434,10 +1443,15 @@ uint8_t Check_JJimCong(PERSONAL_T * my)
 				sum =  my->card[j] + my->coin[j];
 				needCoin = ColerNum - sum;
 
-				if(0 < needCoin && needCoin <3)//diamond
+				if(0 <= needCoin && needCoin <3)//diamond
 				{
 					needCoinSum += needCoin;
 				}
+				else
+				{
+					needCoinSum  = 100;
+				}
+
 			}
 		}
 
@@ -1476,6 +1490,9 @@ uint8_t My_Get_CandidateCoin()
 	int needCoin;
 	uint8_t needSigCoinCnt, needDouCoinCnt;
 	m_my.candidateCoinCnt = 0;
+
+	m_my.getCoinCnt = 0;
+	m_my.givenCoinNum = 0;
 	memset(m_my.candidateCoin, 0, sizeof(m_my.candidateCoin));
 	memset(m_my.coinPick, 0, sizeof(m_my.coinPick));
 
@@ -1584,15 +1601,15 @@ uint8_t My_Pick_Coin_Up(uint8_t idx)
 					return 1;
 				}
 			}
-			else if(needCoin==2)
-			{
-				m_my.coinPick[i] = 1;
-				m_com.coinMaket[i] -= 2;
-				m_my.coin[i] += 2;
-				LCD_CoinChange(i);
-				m_my.getCoinCnt += 2;
-				return 1;
-			}
+//			else if(needCoin==2)
+//			{
+//				m_my.coinPick[i] = 1;
+//				m_com.coinMaket[i] -= 2;
+//				m_my.coin[i] += 2;
+//				LCD_CoinChange(i);
+//				m_my.getCoinCnt += 2;
+//				return 1;
+//			}
 		}
 	}
 
@@ -1625,11 +1642,11 @@ void YouWant_Card_Config()
 
 
 }
+int scoreBuffQ[12];
 void My_Select_Coin_Config()
 {
 	uint8_t resert = 0;
 	uint8_t winCard, candiCard;
-	int scoreBuff[12];
 	uint8_t turnFull =0;
 
 	resert = My_Get_CandidateCoin();
@@ -1638,11 +1655,11 @@ void My_Select_Coin_Config()
 	switch (resert)
 	{
 		case CANDI_CARD_EXIST:
-			Win_CandidateCard(&m_my, scoreBuff, m_my.candidateCoin, m_my.candidateCoinCnt);
+			Win_CandidateCard(&m_my, scoreBuffQ, m_my.candidateCoin, m_my.candidateCoinCnt);
 
 			for(int i =0 ;i < m_my.candidateCoinCnt;i++)
 			{
-				candiCard = (scoreBuff[i]%100);
+				candiCard = (scoreBuffQ[i]%100);
 				turnFull = My_Pick_Coin_Up(candiCard);
 				if(turnFull)break;
 			}
@@ -1698,17 +1715,17 @@ void ShuffleArray(uint8_t *src, uint8_t *dst, uint16_t size)
 uint8_t lv1Card[40], lv2Card[30], lv3Card[20];
 void Shuffle_Card()
 {
-	for(int i =0 ;i < 40;i++)
+	for(int i =0 ;i < 20;i++)
 	{
-		lv1Card[i] = i;
+		lv3Card[i] = i;
 	}
 	for(int i =0 ;i < 30;i++)
 	{
-		lv2Card[i] = i+40;
+		lv2Card[i] = i+20;
 	}
-	for(int i =0 ;i < 20;i++)
+	for(int i =0 ;i < 40;i++)
 	{
-		lv3Card[i] = i+70;
+		lv1Card[i] = i+50;
 	}
 
 
@@ -2235,6 +2252,17 @@ uint8_t Splendo_Game_Start()
 		OpenCard(i);
 		HAL_Delay(200);
 	}
+
+	Tx_Lcd_Msg(CMD_COIN_MK_R, 4);
+	Tx_Lcd_Msg(CMD_COIN_MK_O, 4);
+	Tx_Lcd_Msg(CMD_COIN_MK_Y, 4);
+	Tx_Lcd_Msg(CMD_COIN_MK_B, 4);
+	Tx_Lcd_Msg(CMD_COIN_MK_P, 4);
+
+	for(int i =0 ;i < 5;i++)
+	{
+		m_com.coinMaket[i] = 4;
+	}
 	m_com.tern = GAME_MY_TERN;
 	Tx_Lcd_Msg(CMD_GAME_STATUS, GAME_MY_TERN);
 
@@ -2373,6 +2401,7 @@ uint32_t adcQ;
 void Test_While()
 {
 	Splendor_Config();
+	UartRx1DataProcess();
 }
 
 
