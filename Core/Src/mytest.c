@@ -127,6 +127,7 @@ typedef enum
 	CMD_AVEN_SCORE_MY = 48,
 	CMD_TOTAL_SCORE_YOU = 49,
 	CMD_TOTAL_SCORE_MY = 50,
+	CMD_MK_CARD_CLR = 51,
 
 	CMD_GAME_STATUS = 60,
 
@@ -173,6 +174,7 @@ typedef struct
 	uint8_t touchCoinCnt;
 	uint8_t touchJjim;
 	uint8_t gameStart;
+	uint32_t randNum;
 } COMMON_T;
 
 
@@ -1170,6 +1172,30 @@ void LCD_AvengersChange()
 		Tx_Lcd_Msg(CMD_AVENGERS, BONUS_YOU);
 	}
 }
+void LCD_Avengers_Score_Change()
+{
+	if(m_com.tern == GAME_MY_TERN)
+	{
+		Tx_Lcd_Msg(CMD_AVEN_SCORE_MY, m_my.avengers);
+	}
+	else
+	{
+		Tx_Lcd_Msg(CMD_AVEN_SCORE_YOU, m_you.avengers);
+	}
+}
+
+void LCD_TotalScore_Change()
+{
+	if(m_com.tern == GAME_MY_TERN)
+	{
+		Tx_Lcd_Msg(CMD_TOTAL_SCORE_MY, m_my.score);
+	}
+	else
+	{
+		Tx_Lcd_Msg(CMD_TOTAL_SCORE_YOU, m_you.score);
+	}
+}
+
 void LCD_BonusChange(uint8_t bonus)
 {
 	if(m_com.tern == GAME_MY_TERN)
@@ -1588,6 +1614,45 @@ uint8_t My_Pick_Coin_Up(uint8_t idx)
 			sum =  m_my.card[i] + m_my.coin[i];
 			needCoin = ColerNum - sum;
 
+			if(needCoin > 0)
+			{
+				m_my.coinPick[i] = 1;
+				m_com.coinMaket[i]--;
+				m_my.coin[i]++;
+
+				m_my.getCoinCnt++;
+				LCD_CoinChange(i);
+				if(m_my.getCoinCnt==m_my.givenCoinNum)
+				{
+					return 1;
+				}
+			}
+
+		}
+	}
+
+	return 0;
+
+}
+
+uint8_t My_Pick_Coin_Up_org(uint8_t idx)
+{
+
+	uint8_t coinSum =0;
+	uint8_t ColerNum;
+	uint8_t sum;
+	int needCoin;
+	if(m_my.getCoinCnt==m_my.givenCoinNum) return 1;
+
+
+	for(int i =0 ;i < 5;i++)
+	{
+		if(cardALL[idx][i] && !m_my.coinPick[i] && m_com.coinMaket[i])
+		{
+			ColerNum = cardALL[idx][i];
+			sum =  m_my.card[i] + m_my.coin[i];
+			needCoin = ColerNum - sum;
+
 			if(needCoin==1)
 			{
 				m_my.coinPick[i] = 1;
@@ -1601,15 +1666,7 @@ uint8_t My_Pick_Coin_Up(uint8_t idx)
 					return 1;
 				}
 			}
-//			else if(needCoin==2)
-//			{
-//				m_my.coinPick[i] = 1;
-//				m_com.coinMaket[i] -= 2;
-//				m_my.coin[i] += 2;
-//				LCD_CoinChange(i);
-//				m_my.getCoinCnt += 2;
-//				return 1;
-//			}
+
 		}
 	}
 
@@ -1683,7 +1740,7 @@ void My_Select_Coin_Config()
 uint32_t GetRandom(void)
 {
 	uint32_t lfsr = 0;
-	lfsr = HAL_GetTick();
+	lfsr = m_com.randNum;//HAL_GetTick();
     lfsr ^= lfsr << 13;
     lfsr ^= lfsr >> 17;
     lfsr ^= lfsr << 5;
@@ -1853,12 +1910,8 @@ int Judgment_Card_Coin(uint8_t idx, PERSONAL_T * my)
 	{
 		if(cardALL[idx][i])
 		{
-			if(cardALL[idx][i] <= (my->card[i] + my->coin[i])+2)// 2는  coin 때문
-			{
-				coinPay = cardALL[idx][i] - my->card[i];
-				if(coinPay > 0) coinPaySum += coinPay;
-
-			}
+			coinPay = cardALL[idx][i] - my->card[i];
+			if(coinPay > 0) coinPaySum += coinPay;
 		}
 	}
 	score = -coinPaySum;
@@ -1871,6 +1924,8 @@ int Judgment_Card_Diamond(uint8_t idx, PERSONAL_T * my)//중반부
 {
 
 	int score = 0;
+
+	if(m_com.ternCnt<18) return 0;
 	if(!my->diamond)
 	{
 		if(idx <=LV3_END_ADDR)
@@ -1883,6 +1938,7 @@ int Judgment_Card_Diamond(uint8_t idx, PERSONAL_T * my)//중반부
 
 int Judgment_Card_CardScore(uint8_t idx)//중반부
 {
+	if(m_com.ternCnt<12) return 0;
 
 	int score = 0;
 	uint8_t cardScore = cardALL[idx][CARD_SCORE];
@@ -1900,7 +1956,7 @@ int Judgment_Card_Avengers(uint8_t idx)//중반부
 	int score = 0;
 	int diff;
 	uint8_t avensers = cardALL[idx][AVENGERS];
-
+	if(m_com.ternCnt<12) return 0;
 	diff = m_my.avengers - m_you.avengers;
 	if(avensers)
 	{
@@ -1928,6 +1984,7 @@ int Judgment_Card_Bonus(uint8_t idx, PERSONAL_T * my)//중반부
 	uint8_t addScore = 0;
 
 	if(m_com.RYB && m_com.OYP)return 0;
+	if(m_com.ternCnt<15) return 0;
 
 	memcpy(haveCard, my->card, 5);
 	for(int i =0 ;i < 5;i++)
@@ -1995,6 +2052,7 @@ int Judgment_Card_Coler_Zero(uint8_t idx, PERSONAL_T * my)
 {
 	uint8_t Coler = cardALL[idx][COLER];
 	int score = 0;
+	if(m_com.ternCnt<10) return 0;
 
 	if(my->card[Coler] == 0 )
 	{
@@ -2075,6 +2133,7 @@ uint8_t Win_Card_ScoreAdd(uint8_t idx, PERSONAL_T * my, PERSONAL_T * you)
 	}
 
 	my->avengers += cardALL[idx][AVENGERS];
+	LCD_Avengers_Score_Change();
 
 	uint8_t coler = cardALL[idx][COLER];
 	my->card[coler]++;
@@ -2148,6 +2207,8 @@ uint8_t Win_Card_ScoreAdd(uint8_t idx, PERSONAL_T * my, PERSONAL_T * you)
 		}
 	}
 
+	LCD_TotalScore_Change();
+
 	if(my->score >= 16 && my->diamond)
 	{
 		//win
@@ -2197,6 +2258,28 @@ uint8_t Splendor_Game_End()
 	m_you.givenCoinNum= 0;
 
 	m_com.tern = GAME_END;
+
+	memset(m_com.coinMaket, 0, sizeof(m_com.coinMaket));
+	memset(m_com.cardMaket, 0, sizeof(m_com.cardMaket));
+	memset(m_com.Lv3Card, 0, sizeof(m_com.Lv3Card));
+	memset(m_com.Lv2Card, 0, sizeof(m_com.Lv2Card));
+	memset(m_com.Lv1Card, 0, sizeof(m_com.Lv1Card));
+	memset(m_com.openCardList, 0, sizeof(m_com.openCardList));
+
+	m_com.Lv3Cnt =0;
+	m_com.Lv2Cnt =0;
+	m_com.Lv1Cnt =0;
+	m_com.ternCnt =0;
+	m_com.openCnt =0;
+	m_com.RYB =0;
+	m_com.OYP =0;
+	m_com.touchEvent =0;
+	m_com.touchCoinCnt =0;
+	m_com.touchJjim =0;
+	m_com.gameStart =0;
+	m_com.randNum =0;
+
+
 	Tx_Lcd_Msg(CMD_GAME_STATUS, GAME_END);
 
 }
@@ -2246,6 +2329,8 @@ uint8_t Splendo_Game_Mytern()
 uint8_t Splendo_Game_Start()
 {
 
+	Tx_Lcd_Msg(CMD_MK_CARD_CLR, 0);
+	HAL_Delay(2000);
 	Shuffle_Card();// touch time now
 	for(int i =0 ;i < 12;i++)
 	{
@@ -2259,12 +2344,36 @@ uint8_t Splendo_Game_Start()
 	Tx_Lcd_Msg(CMD_COIN_MK_B, 4);
 	Tx_Lcd_Msg(CMD_COIN_MK_P, 4);
 
-	for(int i =0 ;i < 5;i++)
+	m_com.coinMaket[0] = 4;
+	m_com.coinMaket[1] = 4;
+	m_com.coinMaket[2] = 4;
+	m_com.coinMaket[3] = 4;
+	m_com.coinMaket[4] = 4;
+
+	for(int i = CMD_CARD_YOU_R ;i <= CMD_COIN_MY_P; i++)
 	{
-		m_com.coinMaket[i] = 4;
+		Tx_Lcd_Msg(i, 0);
 	}
+
 	m_com.tern = GAME_MY_TERN;
 	Tx_Lcd_Msg(CMD_GAME_STATUS, GAME_MY_TERN);
+
+	Tx_Lcd_Msg(CMD_BONUS_RBY, BONUS_COM);
+	Tx_Lcd_Msg(CMD_BONUS_OYP, BONUS_COM);
+	Tx_Lcd_Msg(CMD_AVENGERS, BONUS_COM);
+
+	Tx_Lcd_Msg(CMD_CARD_JJIM_CRL, JJIM_IDX_YOU0);
+	Tx_Lcd_Msg(CMD_CARD_JJIM_CRL, JJIM_IDX_YOU1);
+	Tx_Lcd_Msg(CMD_CARD_JJIM_CRL, JJIM_IDX_MY0);
+	Tx_Lcd_Msg(CMD_CARD_JJIM_CRL, JJIM_IDX_MY1);
+
+	Tx_Lcd_Msg(CMD_AVEN_SCORE_YOU, 0);
+	Tx_Lcd_Msg(CMD_AVEN_SCORE_MY, 0);
+	Tx_Lcd_Msg(CMD_TOTAL_SCORE_YOU, 0);
+	Tx_Lcd_Msg(CMD_TOTAL_SCORE_MY, 0);
+
+
+
 
 
 }
@@ -2272,7 +2381,7 @@ uint8_t Splendo_Game_Start()
 void Splendor_Init()
 {
 //	m_com.tern = GAME_START;
-//	Tx_Lcd_Msg(CMD_GAME_STATUS, GAME_START);
+	Tx_Lcd_Msg(CMD_GAME_STATUS, GAME_START);
 }
 
 
@@ -2377,10 +2486,8 @@ void Uart1_Passing_Pop(int cmd, int data)
 			else m_com.touchJjim = 1;
 		break;
 		case CMD_GAME_STATUS:
-			if(data == GAME_START)
-			{
-				Splendo_Game_Start();
-			}
+			m_com.randNum = data;
+			Splendo_Game_Start();
 		break;
 
 
