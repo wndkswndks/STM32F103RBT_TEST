@@ -20,13 +20,14 @@ void Log_Print(int value, int magine)
 	{
 		valueBuff[valueCnt] = value;
 		valueCnt++;
+		printf("%d \r\n",value);
 	}
 	else
 	{
 		valueBuff[0] = 0;
 		for(int i =0 ;i < 199;i++)
 		{
-			valueBuff[i] = valueBuff[i+1]
+			valueBuff[i] = valueBuff[i+1];
 			sum += valueBuff[i];
 		}
 		valueBuff[199] = value;
