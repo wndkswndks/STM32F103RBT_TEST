@@ -1857,6 +1857,7 @@ uint8_t Get_CandidateCard(PERSONAL_T * my)
 
 		}
 	}
+#if 0
 	uint8_t jjimIdx;
 
 	for(int i =0 ;i < 2;i++)
@@ -1878,6 +1879,7 @@ uint8_t Get_CandidateCard(PERSONAL_T * my)
 			if(my->candidateCardCnt<11)my->candidateCardCnt++;
 		}
 	}
+#endif
 
 	if(my->candidateCardCnt > 0)
 	{
