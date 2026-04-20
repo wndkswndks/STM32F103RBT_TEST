@@ -69,6 +69,32 @@ typedef enum
 
 typedef enum
 {
+	SOUND_RED = 1,
+	SOUND_ORENGE = 2,
+	SOUND_YELLOW = 3,
+	SOUND_BLUE = 4,
+	SOUND_PUPPLE = 5,
+	SOUND_INTRO = 6,
+	SOUND_OPENCARD = 7,
+	SOUND_PICK_MY = 8,
+	SOUND_SSAN_KONG = 9,
+	SOUND_COIN_0 = 10,
+	SOUND_COIN_1 = 11,
+	SOUND_COIN_2 = 12,
+	SOUND_COIN_3 = 13,
+	SOUND_COIN_4 = 14,
+	SOUND_YAMMY = 15,
+	SOUND_MYCOIN_FULL = 16,
+	SOUND_MKCOIN_EMPTY = 17,
+	SOUND_MY_TERN = 18,
+	SOUND_YOU_TERN = 19,
+	SOUND_START_TERN = 20,
+	SOUND_END_TERN = 21,
+	SOUND_NO_GET_CARD = 22,
+} MP3_E;
+
+typedef enum
+{
 	CMD_CARD_OPEN  = 1,
 
 	CMD_CARD_YOU_R = 2,
@@ -96,6 +122,8 @@ typedef enum
 	CMD_COIN_MY_P = 21,
 
 	CMD_CARD_JJIM_CRL = 22,
+	CMD_CARD_HIGHLIGHT = 23,
+	CMD_SOUND_PLAY = 24,
 
 
 
@@ -141,6 +169,7 @@ typedef struct
 	uint8_t coinPick[5];
 	uint8_t score;
 	uint8_t jjimCard[3];
+	uint8_t jjimCardCnt;
 	uint8_t avengers;
 	uint8_t avengersGet;
 	uint8_t diamond;
@@ -1110,11 +1139,11 @@ void Debug_Msg(uint8_t rxTx, int cmd, int data)
 
 	if (rxTx == DEBUG_RX)
 	{
-		len = sprintf(str,"[RX] [%d,%d]",cmd, data);
+		len = sprintf(str,"[RX] [%d,%d]\r\n",cmd, data);
 	}
 	else
 	{
-		len = sprintf(str,"[TX] [%d,%d]",cmd, data);
+		len = sprintf(str,"[TX] [%d,%d]\r\n",cmd, data);
 	}
 
 	HAL_UART_Transmit(&huart2,str,len,100);
@@ -1126,11 +1155,25 @@ void Tx_Lcd_Msg(int cmd, int data)
 	len = sprintf(str,"[%d,%d]",cmd, data);
 
 	HAL_UART_Transmit(&huart1,str,len,100);
-
+	HAL_Delay(100);
 	Debug_Msg(DEBUG_TX, cmd, data);
-	HAL_Delay(50);
 }
 
+uint8_t qqwr;
+void HighLight_Card(uint8_t  mkCard)
+{
+	uint8_t pickNumEn = 0;
+	uint8_t pickNumDis = 0;
+
+	qqwr = mkCard;
+
+	pickNumEn = mkCard*10+1;
+	pickNumDis = mkCard*10;
+
+	Tx_Lcd_Msg(CMD_CARD_HIGHLIGHT, pickNumEn);
+	HAL_Delay(5000);
+	Tx_Lcd_Msg(CMD_CARD_HIGHLIGHT, pickNumDis);
+}
 void LCD_CoinChange(uint8_t coler)
 {
 	if(m_com.tern == GAME_MY_TERN)
@@ -1150,6 +1193,8 @@ void LCD_CardChange(uint8_t     coler , uint8_t psCardNum)
 {
 	if(m_com.tern == GAME_MY_TERN)
 	{
+
+
 		Tx_Lcd_Msg(CMD_CARD_MY_R+coler, psCardNum);
 	}
 	else
@@ -1348,10 +1393,14 @@ uint8_t You_Pick_Coin_Up(uint8_t coler)
 
 		if(isEnd1 || isEnd2 || isEnd3 ||isEnd4)
 		{
+			if(isEnd2) Tx_Lcd_Msg(CMD_SOUND_PLAY, SOUND_MYCOIN_FULL);
+			if(isEnd3) Tx_Lcd_Msg(CMD_SOUND_PLAY, SOUND_MKCOIN_EMPTY);
 			memset(m_you.coinPick, 0, 5);
 			m_com.touchCoinCnt = 0;
 			return 1;
 		}
+
+
 
 	}
 	return 0;
@@ -1435,6 +1484,8 @@ uint8_t My_Judgment_RemainCoin()
 			m_my.coinPick[coinColer] = 1;
 
 			m_my.getCoinCnt++;
+			Tx_Lcd_Msg(CMD_SOUND_PLAY, SOUND_RED+i);
+//			HAL_Delay(1000);
 			LCD_CoinChange(coinColer);
 			if(m_my.getCoinCnt == m_my.givenCoinNum)
 			{
@@ -1448,15 +1499,28 @@ uint8_t My_Judgment_RemainCoin()
 
 
 }
+void InPut_Candi_Card(PERSONAL_T * my, uint8_t idx)
+{
+	my->candidateCard[my->candidateCardCnt] = idx;
+	if(my->candidateCardCnt<11)my->candidateCardCnt++;
+
+}
+void InPut_Candi_Coin(uint8_t idx)
+{
+	m_my.candidateCoin[m_my.candidateCoinCnt] = idx;
+	if(m_my.candidateCoinCnt<11)m_my.candidateCoinCnt++;
+}
 
 uint8_t Check_JJimCong(PERSONAL_T * my)
 {
 	uint8_t cardIdx;
-	uint8_t ColerNum;
+	uint8_t cardCoinSum;
 	uint8_t sum;
 	int needCoin;
 	int needCoinSum;
-	uint8_t pass = 1;
+	int jjimNum = my->jjimCardCnt;
+
+	if(m_my.diamond && m_you.diamond)return 0;
 	for(int mkIdx =0 ;mkIdx < 4;mkIdx++)
 	{
 		cardIdx = m_com.cardMaket[mkIdx];
@@ -1465,40 +1529,29 @@ uint8_t Check_JJimCong(PERSONAL_T * my)
 		{
 			if(cardALL[cardIdx][j])
 			{
-				ColerNum = cardALL[cardIdx][j];
-				sum =  my->card[j] + my->coin[j];
-				needCoin = ColerNum - sum;
-
-				if(0 <= needCoin && needCoin <3)//diamond
-				{
-					needCoinSum += needCoin;
-				}
-				else
-				{
-					needCoinSum  = 100;
-				}
-
+				cardCoinSum =  my->card[j] + my->coin[j];
+				needCoin = cardALL[cardIdx][j] - cardCoinSum;
+				if(0 < needCoin) needCoinSum += needCoin;
 			}
 		}
 
-		if(!m_my.diamond || !m_you.diamond )
+		needCoinSum -= jjimNum;
+		if((1 <= needCoinSum) &&(needCoinSum <= 2))
 		{
-			if(needCoinSum <= 4)
+			if(!m_my.jjimCard[0])
 			{
-				if(!m_my.jjimCard[0])
-				{
-					m_my.jjimCard[0] = cardIdx;
-					LCD_OpenCard_Change(JJIM_IDX_MY0, cardIdx);
-					OpenCard(mkIdx);
-				}
-				else if(!m_my.jjimCard[1])
-				{
-					m_my.jjimCard[1] = cardIdx;
-					LCD_OpenCard_Change(JJIM_IDX_MY1, cardIdx);
-					OpenCard(mkIdx);
-				}
-
-
+				m_my.jjimCard[0] = cardIdx;
+				LCD_OpenCard_Change(JJIM_IDX_MY0, cardIdx);
+				OpenCard(mkIdx);
+				m_my.jjimCardCnt++;
+				return CANDI_CARD_JJIMKONG;
+			}
+			else if(!m_my.jjimCard[1])
+			{
+				m_my.jjimCard[1] = cardIdx;
+				LCD_OpenCard_Change(JJIM_IDX_MY1, cardIdx);
+				OpenCard(mkIdx);
+				m_my.jjimCardCnt++;
 				return CANDI_CARD_JJIMKONG;
 			}
 		}
@@ -1510,11 +1563,8 @@ uint8_t Check_JJimCong(PERSONAL_T * my)
 uint8_t My_Get_CandidateCoin()
 {
 	uint8_t idx;
-	uint8_t pass = 1;
-	uint8_t ColerNum;
-	uint8_t sum;
-	int needCoin;
-	uint8_t needSigCoinCnt, needDouCoinCnt;
+	uint8_t cardCoinSum;
+	int needCoin, needSum = 0;
 	m_my.candidateCoinCnt = 0;
 
 	m_my.getCoinCnt = 0;
@@ -1538,50 +1588,44 @@ uint8_t My_Get_CandidateCoin()
 	for(int i =0 ;i < 12;i++)
 	{
 		idx = m_com.cardMaket[i];
-		pass = 1;
-		needSigCoinCnt = 0;
-		needDouCoinCnt = 0;
+		needSum = 0;
 		for(int j =0 ;j < 5;j++)
 		{
 			if(cardALL[idx][j])
 			{
-
-				ColerNum = cardALL[idx][j];
-				sum =  m_my.card[j] + m_my.coin[j];
-				needCoin = ColerNum - sum;
-
-				if(needCoin == 1) //하나차이
-				{
-					if(m_com.coinMaket[j])
-					{
-						pass *= 1;
-						needSigCoinCnt++;
-					}
-					else pass *= 0;
-				}
-				else if(needCoin == 2)
-				{
-					if(m_com.coinMaket[j] >= 3)
-					{
-						pass *= 1;
-						needDouCoinCnt++;
-					}
-				}
-				else if(needCoin > 2)pass *= 0;
-				else{} // 무시
+				cardCoinSum =  m_my.card[j] + m_my.coin[j];
+				needCoin = cardALL[idx][j] - cardCoinSum;
+				if(0<needCoin && needCoin<3)needSum += needCoin;
+				else if(needCoin >= 3) needSum = 100;
+				if(!m_com.coinMaket[j]) needSum = 100;
 			}
 		}
-
-		if(pass)
+		if(cardALL[idx][CARD_SCORE] >= 2) needSum -= m_my.jjimCardCnt;
+		if(needSum<=3)
 		{
-			if((needDouCoinCnt == 1 && !needSigCoinCnt) ||(needSigCoinCnt <=3 && !needDouCoinCnt))
+			InPut_Candi_Coin(idx);
+		}
+	}
+	for(int i =0 ;i < 2;i++)
+	{
+		idx = m_my.jjimCard[i];
+		needSum = 0;
+		for(int j =0 ;j < 5;j++)
+		{
+			if(cardALL[idx][j])
 			{
-				m_my.candidateCoin[m_my.candidateCoinCnt] = idx;
-				if(m_my.candidateCoinCnt<11)m_my.candidateCoinCnt++;
+				cardCoinSum = m_my.card[j] + m_my.coin[j];
+				needCoin = cardALL[idx][j] - cardCoinSum;
+				if(0<needCoin && needCoin<3)needSum += needCoin;
+				else if(needCoin >= 3) needSum = 100;
+				if(!m_com.coinMaket[j]) needSum = 100;
 			}
 		}
-
-
+		if(cardALL[idx][CARD_SCORE] >= 2) needSum -= m_my.jjimCardCnt;
+		if(needSum<=3)
+		{
+			InPut_Candi_Coin(idx);
+		}
 	}
 
 
@@ -1600,19 +1644,16 @@ uint8_t My_Pick_Coin_Up(uint8_t idx)
 {
 
 	uint8_t coinSum =0;
-	uint8_t ColerNum;
-	uint8_t sum;
+	uint8_t cardCoinSum;
 	int needCoin;
 	if(m_my.getCoinCnt==m_my.givenCoinNum) return 1;
-
 
 	for(int i =0 ;i < 5;i++)
 	{
 		if(cardALL[idx][i] && !m_my.coinPick[i] && m_com.coinMaket[i])
 		{
-			ColerNum = cardALL[idx][i];
-			sum =  m_my.card[i] + m_my.coin[i];
-			needCoin = ColerNum - sum;
+			cardCoinSum =  m_my.card[i] + m_my.coin[i];
+			needCoin = cardALL[idx][i] - cardCoinSum;
 
 			if(needCoin > 0)
 			{
@@ -1621,45 +1662,7 @@ uint8_t My_Pick_Coin_Up(uint8_t idx)
 				m_my.coin[i]++;
 
 				m_my.getCoinCnt++;
-				LCD_CoinChange(i);
-				if(m_my.getCoinCnt==m_my.givenCoinNum)
-				{
-					return 1;
-				}
-			}
-
-		}
-	}
-
-	return 0;
-
-}
-
-uint8_t My_Pick_Coin_Up_org(uint8_t idx)
-{
-
-	uint8_t coinSum =0;
-	uint8_t ColerNum;
-	uint8_t sum;
-	int needCoin;
-	if(m_my.getCoinCnt==m_my.givenCoinNum) return 1;
-
-
-	for(int i =0 ;i < 5;i++)
-	{
-		if(cardALL[idx][i] && !m_my.coinPick[i] && m_com.coinMaket[i])
-		{
-			ColerNum = cardALL[idx][i];
-			sum =  m_my.card[i] + m_my.coin[i];
-			needCoin = ColerNum - sum;
-
-			if(needCoin==1)
-			{
-				m_my.coinPick[i] = 1;
-				m_com.coinMaket[i]--;
-				m_my.coin[i]++;
-
-				m_my.getCoinCnt++;
+				Tx_Lcd_Msg(CMD_SOUND_PLAY, SOUND_RED+i);
 				LCD_CoinChange(i);
 				if(m_my.getCoinCnt==m_my.givenCoinNum)
 				{
@@ -1676,7 +1679,7 @@ uint8_t My_Pick_Coin_Up_org(uint8_t idx)
 
 void YouWant_Card_Config()
 {
-	uint8_t youWinCard;
+	int youWinCard;
 	int youVirtureScoreBuff[12];
 	uint8_t status = 0;
 
@@ -1689,6 +1692,7 @@ void YouWant_Card_Config()
 		case CANDI_CARD_EXIST:
 			Win_CandidateCard(&m_you, youVirtureScoreBuff, m_you.candidateCard, m_you.candidateCardCnt);
 			youWinCard = (youVirtureScoreBuff[0]%100);
+			if(youWinCard<0) youWinCard *= -1;
 			m_my.youWantCard = youWinCard;
 		break;
 
@@ -1703,7 +1707,7 @@ int scoreBuffQ[12];
 void My_Select_Coin_Config()
 {
 	uint8_t resert = 0;
-	uint8_t winCard, candiCard;
+	int candiCard;
 	uint8_t turnFull =0;
 
 	resert = My_Get_CandidateCoin();
@@ -1717,6 +1721,7 @@ void My_Select_Coin_Config()
 			for(int i =0 ;i < m_my.candidateCoinCnt;i++)
 			{
 				candiCard = (scoreBuffQ[i]%100);
+				if(candiCard<0) candiCard *= -1;
 				turnFull = My_Pick_Coin_Up(candiCard);
 				if(turnFull)break;
 			}
@@ -1800,6 +1805,11 @@ void OpenCard(uint8_t mkIdx)
 	if(0 <= mkIdx && mkIdx <4)
 	{
 		cardIdx = m_com.Lv3Card[m_com.Lv3Cnt];
+		if(cardIdx==0)
+		{
+			m_com.Lv3Cnt++;
+			cardIdx = m_com.Lv3Card[m_com.Lv3Cnt];
+		}
 		if(m_com.Lv3Cnt < LV3_MAX_NUM)m_com.Lv3Cnt++;
 	}
 	else if(4 <= mkIdx && mkIdx <8)
@@ -1818,68 +1828,62 @@ void OpenCard(uint8_t mkIdx)
 	LCD_OpenCard_Change(mkIdx, cardIdx);
 
 }
-
 uint8_t Get_CandidateCard(PERSONAL_T * my)
 {
 	uint8_t idx;
-	uint8_t pass = 1;
+	uint8_t cardCoinSum = 0;
+	int needCoin, needSum;
+	int jjimNum = my->jjimCardCnt;
+
+
 	my->candidateCardCnt = 0;
 	memset(my->candidateCard, 0, sizeof(my->candidateCard));
 	for(int mkIdx =0 ; mkIdx < 12; mkIdx++)
 	{
 		idx = m_com.cardMaket[mkIdx];
-		pass = 1;
+		needSum = 0;
 		for(int j =0 ;j < 5;j++)
 		{
 			if(cardALL[idx][j])
 			{
-				if(cardALL[idx][j] <= (my->card[j] + my->coin[j]))pass *= 1;
-				else pass *= 0;
+				cardCoinSum = my->card[j] + my->coin[j];
+				needCoin = cardALL[idx][j] - cardCoinSum;
+				if(needCoin > 0) needSum += needCoin;
 			}
-
 		}
-		if(pass)
+		if(cardALL[idx][CARD_SCORE] >= 2) needSum -= jjimNum;
+
+		if(needSum <= 0)
 		{
-			if(m_com.ternCnt <20)
+			if((m_com.ternCnt <20) ||(!m_com.RYB)||(!m_com.OYP))
 			{
-				my->candidateCard[my->candidateCardCnt] = idx;
-				if(my->candidateCardCnt<11)my->candidateCardCnt++;
+				InPut_Candi_Card(my, idx);
 			}
-			else
+			else if(cardALL[idx][CARD_SCORE])
 			{
-				if(cardALL[idx][CARD_SCORE])
-				{
-					my->candidateCard[my->candidateCardCnt] = idx;
-					if(my->candidateCardCnt<11)my->candidateCardCnt++;
-				}
+				InPut_Candi_Card(my, idx);
 			}
-
-
 		}
+
 	}
-#if 0
-	uint8_t jjimIdx;
 
 	for(int i =0 ;i < 2;i++)
 	{
-		pass = 1;
-		jjimIdx = m_my.jjimCard[i];
+		needSum = 0;
+		idx = m_my.jjimCard[i];
 		for(int j =0 ;j < 5;j++)
 		{
-			if(cardALL[jjimIdx][j])
+			if(cardALL[idx][j])
 			{
-				if(cardALL[jjimIdx][j] <= (my->card[j] + my->coin[j]))pass *= 1;
-				else pass *= 0;
+				cardCoinSum = my->card[j] + my->coin[j];
+				needCoin = cardALL[idx][j] - cardCoinSum;
+				if(needCoin > 0) needSum += needCoin;
 			}
+		}
+		if(cardALL[idx][CARD_SCORE] >= 2) needSum -= jjimNum;
 
-		}
-		if(pass)
-		{
-			my->candidateCard[my->candidateCardCnt] = idx;
-			if(my->candidateCardCnt<11)my->candidateCardCnt++;
-		}
+		if(needSum <= 0)InPut_Candi_Card(my, idx);
 	}
-#endif
 
 	if(my->candidateCardCnt > 0)
 	{
@@ -1959,18 +1963,18 @@ int Judgment_Card_Avengers(uint8_t idx)//중반부
 	int diff;
 	uint8_t avensers = cardALL[idx][AVENGERS];
 	if(m_com.ternCnt<12) return 0;
-	diff = m_my.avengers - m_you.avengers;
+	diff = abs(m_my.avengers - m_you.avengers);
 	if(avensers)
 	{
-		if(-2 <= diff && diff <= 2)
+		switch (diff)
 		{
-			score = 2;
-		}
-		else
-		{
-			score = 1;
-		}
+			case 0: score = 4; break;
+			case 1: score = 3; break;
+			case 2: score = 2; break;
+			case 3: score = 1; break;
+			default: score = 0; break;
 
+		}
 	}
 	return score;
 }
@@ -2113,13 +2117,10 @@ int Judgment_Card_Config(uint8_t idx , PERSONAL_T * my)
 }
 
 
-
-uint8_t Win_Card_ScoreAdd(uint8_t idx, PERSONAL_T * my, PERSONAL_T * you)
+void Win_Coin_Pay(uint8_t idx, PERSONAL_T * my)
 {
-	my->score += cardALL[idx][CARD_SCORE];
-
-
-	int payCoin;
+	int payCoin, payCoinMy = 0, payColerSound, payNumSound, payCnt= 0;
+	int jjimCnt = 0;
 	for(int i =0 ;i < 5;i++)
 	{
 		if(cardALL[idx][i])
@@ -2127,12 +2128,61 @@ uint8_t Win_Card_ScoreAdd(uint8_t idx, PERSONAL_T * my, PERSONAL_T * you)
 			payCoin = cardALL[idx][i] -my->card[i];
 			if(payCoin>0)
 			{
-				my->coin[i] -= payCoin;
-				m_com.coinMaket[i] += payCoin;
+				payColerSound = i + SOUND_RED;
+				Tx_Lcd_Msg(CMD_SOUND_PLAY, payColerSound);
+				HAL_Delay(1000);
+				if(my->coin[i] >= payCoin)
+				{
+					my->coin[i] -= payCoin;
+					m_com.coinMaket[i] += payCoin;
+					payNumSound = payCoin + SOUND_COIN_0;
+					Tx_Lcd_Msg(CMD_SOUND_PLAY, payNumSound);
+				}
+				else
+				{
+					m_com.coinMaket[i] += my->coin[i];
+					jjimCnt = payCoin - my->coin[i];
+					my->jjimCardCnt -= jjimCnt;
+					payNumSound = my->coin[i] + SOUND_COIN_0;
+					my->coin[i] = 0;
+					Tx_Lcd_Msg(CMD_SOUND_PLAY, payNumSound);
+				}
+
+
 				LCD_CoinChange(i);
+				payCnt++;
+				payCoinMy = payCoin;
 			}
 		}
 	}
+	if(!payCnt)
+	{
+		Tx_Lcd_Msg(CMD_SOUND_PLAY, SOUND_SSAN_KONG);
+	}
+	else if(payCnt == 1 && payCoinMy == 1)
+	{
+		Tx_Lcd_Msg(CMD_SOUND_PLAY, SOUND_YAMMY);
+	}
+
+
+}
+uint8_t Win_Card_ScoreAdd(uint8_t idx, PERSONAL_T * my, PERSONAL_T * you)
+{
+	uint8_t mkIdx = 0;
+
+	for(int i =0 ;i < 12;i++)
+	{
+		if(m_com.cardMaket[i] == idx)
+		{
+			mkIdx = i;
+		}
+	}
+	HighLight_Card(mkIdx);
+
+	my->score += cardALL[idx][CARD_SCORE];
+
+
+	Win_Coin_Pay(idx, my);
 
 	my->avengers += cardALL[idx][AVENGERS];
 	LCD_Avengers_Score_Change();
@@ -2163,8 +2213,6 @@ uint8_t Win_Card_ScoreAdd(uint8_t idx, PERSONAL_T * my, PERSONAL_T * you)
 	}
 
 
-
-
 	if(!m_com.RYB)
 	{
 		if((my->card[RED] >= 3)&&(my->card[YELLOW] >= 3)&&(my->card[BLUE] >= 3))
@@ -2184,8 +2232,6 @@ uint8_t Win_Card_ScoreAdd(uint8_t idx, PERSONAL_T * my, PERSONAL_T * you)
 		}
 	}
 
-
-
 	if(my->jjimCard[0] == idx)
 	{
 		my->jjimCard[0] = 0;
@@ -2198,15 +2244,7 @@ uint8_t Win_Card_ScoreAdd(uint8_t idx, PERSONAL_T * my, PERSONAL_T * you)
 	}
 	else
 	{
-		for(int i =0 ;i < 12;i++)
-		{
-			if(m_com.cardMaket[i] == idx)
-			{
-				m_com.cardMaket[i] = 0;
-				OpenCard(i);
-				break;
-			}
-		}
+		OpenCard(mkIdx);
 	}
 
 	LCD_TotalScore_Change();
@@ -2222,6 +2260,36 @@ uint8_t Win_Card_ScoreAdd(uint8_t idx, PERSONAL_T * my, PERSONAL_T * you)
 }
 
 
+void Game_TernConfig(uint8_t tern)
+{
+	switch (tern)
+	{
+		case GAME_MY_TERN:
+			m_com.tern = GAME_MY_TERN;
+			Tx_Lcd_Msg(CMD_GAME_STATUS, GAME_MY_TERN);
+			Tx_Lcd_Msg(CMD_SOUND_PLAY, SOUND_MY_TERN);
+		break;
+
+		case GAME_YOUR_TERN:
+			m_com.tern = GAME_YOUR_TERN;
+			Tx_Lcd_Msg(CMD_GAME_STATUS, GAME_YOUR_TERN);
+			Tx_Lcd_Msg(CMD_SOUND_PLAY, SOUND_YOU_TERN);
+		break;
+
+		case GAME_START:
+			m_com.tern = GAME_START;
+			Tx_Lcd_Msg(CMD_GAME_STATUS, GAME_START);
+			Tx_Lcd_Msg(CMD_SOUND_PLAY, SOUND_START_TERN);
+		break;
+
+		case GAME_END:
+			m_com.tern = GAME_END;
+			Tx_Lcd_Msg(CMD_GAME_STATUS, GAME_END);
+			Tx_Lcd_Msg(CMD_SOUND_PLAY, SOUND_END_TERN);
+		break;
+	}
+	HAL_Delay(1000);
+}
 
 uint8_t Splendor_Game_End()
 {
@@ -2259,7 +2327,6 @@ uint8_t Splendor_Game_End()
 	m_you.getCoinCnt= 0;
 	m_you.givenCoinNum= 0;
 
-	m_com.tern = GAME_END;
 
 	memset(m_com.coinMaket, 0, sizeof(m_com.coinMaket));
 	memset(m_com.cardMaket, 0, sizeof(m_com.cardMaket));
@@ -2282,14 +2349,14 @@ uint8_t Splendor_Game_End()
 	m_com.randNum =0;
 
 
-	Tx_Lcd_Msg(CMD_GAME_STATUS, GAME_END);
+	Game_TernConfig(GAME_END);
 
 }
 
 uint8_t Splendo_Game_Mytern()
 {
 	uint8_t status = 0;
-	uint8_t myWinCard;
+	int myWinCard;
 	int myScoreBuff[12];
 
 
@@ -2306,6 +2373,7 @@ uint8_t Splendo_Game_Mytern()
 		case CANDI_CARD_EXIST:
 			Win_CandidateCard(&m_my, myScoreBuff, m_my.candidateCard, m_my.candidateCardCnt);
 			myWinCard = (myScoreBuff[0]%100);
+			if(myWinCard<0)myWinCard *= -1;
 			if(Win_Card_ScoreAdd(myWinCard, &m_my, &m_you))
 			{
 				Splendor_Game_End();
@@ -2322,8 +2390,10 @@ uint8_t Splendo_Game_Mytern()
 
 
 	}
-	m_com.tern = GAME_YOUR_TERN;
-	Tx_Lcd_Msg(CMD_GAME_STATUS, GAME_YOUR_TERN);
+
+	Game_TernConfig(GAME_YOUR_TERN);
+
+
 
 	m_com.ternCnt++;
 
@@ -2357,8 +2427,6 @@ uint8_t Splendo_Game_Start()
 		Tx_Lcd_Msg(i, 0);
 	}
 
-	m_com.tern = GAME_MY_TERN;
-	Tx_Lcd_Msg(CMD_GAME_STATUS, GAME_MY_TERN);
 
 	Tx_Lcd_Msg(CMD_BONUS_RBY, BONUS_COM);
 	Tx_Lcd_Msg(CMD_BONUS_OYP, BONUS_COM);
@@ -2374,7 +2442,7 @@ uint8_t Splendo_Game_Start()
 	Tx_Lcd_Msg(CMD_TOTAL_SCORE_YOU, 0);
 	Tx_Lcd_Msg(CMD_TOTAL_SCORE_MY, 0);
 
-
+	Game_TernConfig(GAME_MY_TERN);
 
 
 
@@ -2429,14 +2497,18 @@ void Uart1_Passing_Pop(int cmd, int data)
 					if(!m_you.jjimCard[0])
 					{
 						m_you.jjimCard[0] = cardIdx;
+						m_you.jjimCardCnt++;
 						LCD_OpenCard_Change(JJIM_IDX_YOU0, cardIdx);
 						OpenCard(mkIdx);
+						Game_TernConfig(GAME_MY_TERN);
 					}
 					else if(!m_you.jjimCard[1])
 					{
 						m_you.jjimCard[1] = cardIdx;
+						m_you.jjimCardCnt++;
 						LCD_OpenCard_Change(JJIM_IDX_YOU1, cardIdx);
 						OpenCard(mkIdx);
+						Game_TernConfig(GAME_MY_TERN);
 					}
 					else
 					{
@@ -2451,17 +2523,18 @@ void Uart1_Passing_Pop(int cmd, int data)
 						if(Win_Card_ScoreAdd(cardIdx, &m_you, &m_my))
 						{
 							Splendor_Game_End();
-
 						}
 						else
 						{
-							m_com.tern = GAME_MY_TERN;
-							Tx_Lcd_Msg(CMD_GAME_STATUS, GAME_MY_TERN);
+							Game_TernConfig(GAME_MY_TERN);
+							HAL_Delay(2000);
 						}
 					}
 					else
 					{
 						//fail
+						Tx_Lcd_Msg(CMD_SOUND_PLAY, SOUND_NO_GET_CARD);
+
 					}
 				}
 			}
@@ -2472,13 +2545,24 @@ void Uart1_Passing_Pop(int cmd, int data)
 		case CMD_COIN_MK_Y :
 		case CMD_COIN_MK_B :
 		case CMD_COIN_MK_P :
+			uint8_t add = 0;
 			if(m_com.tern == GAME_YOUR_TERN)
 			{
+				for(int i =0 ;i < 5;i++)
+				{
+					add += m_you.coin[i];
+				}
+				if(add>=10)
+				{
+					Tx_Lcd_Msg(CMD_SOUND_PLAY, SOUND_MYCOIN_FULL);
+					break;
+				}
+
 				uint8_t CoinColer = cmd - CMD_COIN_MK_R; //0~4
 				if(You_Pick_Coin_Up(CoinColer))
 				{
-					m_com.tern = GAME_MY_TERN;
-					Tx_Lcd_Msg(CMD_GAME_STATUS, GAME_MY_TERN);
+					Game_TernConfig(GAME_MY_TERN);
+					HAL_Delay(2000);
 				}
 			}
 		break;
@@ -2496,6 +2580,21 @@ void Uart1_Passing_Pop(int cmd, int data)
 	}
 }
 
+void Uart2_Passing_Pop(int cmd, int data)
+{
+	switch (cmd)
+	{
+		case CMD_CARD_HIGHLIGHT:
+			Tx_Lcd_Msg(CMD_CARD_HIGHLIGHT, data);
+		break;
+
+		case CMD_SOUND_PLAY:
+			Tx_Lcd_Msg(CMD_SOUND_PLAY, data);
+		break;
+
+
+	}
+}
 
 void Test_Init()
 {
@@ -2511,6 +2610,7 @@ void Test_While()
 {
 	Splendor_Config();
 	UartRx1DataProcess();
+	UartRx2DataProcess();
 }
 
 
