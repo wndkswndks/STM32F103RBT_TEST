@@ -80,7 +80,7 @@ void Log_Print(LOG_T* Id, int value, int magine)
 		lowRatio = ((float)Id->lowCnt /(Id->lowCnt + Id->highCnt + Id->nomalCnt))*100.0;
 		highRatio = ((float)Id->highCnt /(Id->lowCnt + Id->highCnt + Id->nomalCnt))*100.0;
 
-		printf("%d %d %d %d %u(%.1f) %u(%.1f) %u(%.1f)\r\n", value, avg, Id->allMax, Id->allMin, Id->nomalCnt, nomalRatio, Id->lowCnt, lowRatio, Id->highCnt, highRatio);
+		printf("%d\t%d\t%d\t%d\t%.1f\t%.1f\t%.1f\r\n", value, avg, Id->allMax, Id->allMin, nomalRatio, lowRatio, highRatio);
 
 	}
 
@@ -90,12 +90,27 @@ void Log_Print(LOG_T* Id, int value, int magine)
 
 uint32_t timeCnt;
 uint32_t adcQ;
+int data1, data2, data3, data4;
+float voltage =3.3;
+
 void Test_While()
 {
 
 	static uint32_t timeStamp;
-	if(HAL_GetTick()-timeStamp >= 1000)
+	static uint8_t once = 1;
+
+	if(once)
 	{
+		printf("data1\tdata2\tdata3\tdata4\r\n");
+		once = 0;
+	}
+	if(HAL_GetTick()-timeStamp >= 200)
+	{
+		data1 = HAL_GetTick()/1000;
+		data2 = HAL_GetTick()/100;
+		data3 = HAL_GetTick()/10;
+		data4 = HAL_GetTick();
+		printf("%d\t%d\t%d\t%d\r\n", data1, data2,data3,data4);
 		timeStamp = HAL_GetTick();
 
 	}
