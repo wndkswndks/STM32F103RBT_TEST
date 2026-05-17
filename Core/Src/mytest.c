@@ -2489,6 +2489,8 @@ void Score_Save(uint8_t WINNER)
 	Tx_Lcd_Msg(CMD_MYWIN_CNT, m_com.scoreMyWin);
 	Tx_Lcd_Msg(CMD_YOUWIN_CNT, m_com.scoreYouWin);
 
+
+
 }
 
 
