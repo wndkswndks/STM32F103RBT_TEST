@@ -74,7 +74,7 @@ int main(void)
 {
 
   /* USER CODE BEGIN 1 */
-
+//SCB->VTOR = 0x08008000;
   /* USER CODE END 1 */
 
   /* MCU Configuration--------------------------------------------------------*/
@@ -94,7 +94,7 @@ int main(void)
   /* USER CODE END SysInit */
 
   /* Initialize all configured peripherals */
-  MX_GPIO_Init();
+  MX_GPIO_Init();//
   MX_USART2_UART_Init();
   MX_I2C1_Init();
   MX_USART1_UART_Init();
@@ -126,7 +126,8 @@ int main(void)
 
     /* USER CODE BEGIN 3 */
 
-  	Test_While();//
+  	Test_While();
+  	Rx_View_Passing();
 
 
   }

@@ -58,6 +58,49 @@ void Uart3_Passing_Pop(int cmd, int data)
 	HAL_UART_Transmit(&huart3,str,len,100);
 }
 
+void Tx_To_RasPi_form(uint8_t num, char*str)
+{
+	char buff[60] = {0,};
+	int len;
+
+	len = snprintf(buff, sizeof(buff), "[<%u,%s>]", num, str);
+	HAL_UART_Transmit(&huart2, buff, len, 100);
+	HAL_Delay(50);
+}
+void Tx_To_RasPi(char*txStr)
+{
+	char buff[60] = {0,};
+	int len;
+
+	len = sprintf(buff,"%s",txStr);
+	HAL_UART_Transmit(&huart2, buff, len, 100);
+}
+
+void Test_RasPi_boot()
+{
+	Tx_To_RasPi("[<boot>]");
+}
+uint8_t  dq;
+void Test_Tx_To_RasPi()
+{
+//	if(dq)
+	if(HAL_GPIO_ReadPin(BUTTON_1_GPIO_Port, BUTTON_1_Pin)==0)
+	{
+		dq= 0;
+		HAL_Delay(100);
+	    Tx_To_RasPi_form(PUPG_F_HOST     ,"192.168.219.113");  /* SFTP 서버 주소      예: 192.168.219.113   */
+	    Tx_To_RasPi_form(PUPG_F_PORT     ,"22");  /* SFTP 포트 (숫자만)  예: 22                */
+	    Tx_To_RasPi_form(PUPG_F_PATH     ,"update/testLED2.hex");  /* 원격 파일 경로      예: update/testLED2.hex */
+	    Tx_To_RasPi_form(PUPG_F_USER     ,"sftp_test");  /* SFTP ID             예: sftp_test         */
+	    Tx_To_RasPi_form(PUPG_F_PWD      ,"dlfwjs3535!");  /* SFTP 비밀번호                             */
+	    Tx_To_RasPi_form(PUPG_F_FTP_TYPE ,"1");  /* FTP 타입 (숫자만)   1 = SFTP              */
+	    Tx_To_RasPi_form(PUPG_F_NEW_IP   ,"22");  /* 새 통신서버 IP                            */
+	    Tx_To_RasPi_form(PUPG_F_PRE_TUPG ,"TUPG OLD");  /* 사전 제작 TUPG (롤백 실패 시 RPi가 대신 송신) */
+	    Tx_To_RasPi_form(PUPG_F_START    ,"start");  /* 수집 완료 신호, 값은 반드시 "start"       */
+	}
+
+
+}
 
 void UartRx1DataProcess()
 {
@@ -192,6 +235,7 @@ void Uart_RxBuff_View(UART_T* uart, uint8_t data)
 {
 	uart->rxViewBuff[uart->rxViewCnt++] = data;
 	uart->rxViewCnt %= RX_BUFF_SIZE;
+	uart->rxTimeStamp = HAL_GetTick();
 }
 
 
@@ -344,7 +388,15 @@ void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)
     	UART3_RxRestart();
     }
 }
-
+void Rx_View_Passing()
+{
+	if(m_uart1.rxTimeStamp && (HAL_GetTick() - m_uart1.rxTimeStamp>100))
+	{
+		HAL_UART_Transmit(&huart2, m_uart1.rxViewBuff, m_uart1.rxViewCnt, 100);
+		m_uart1.rxTimeStamp = 0;
+		m_uart1.rxViewCnt = 0;
+	}
+}
 void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 {
 

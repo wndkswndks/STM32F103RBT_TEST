@@ -4,6 +4,8 @@
 
 void Test_Init()
 {
+	Test_RasPi_boot();
+
 
 
 }
@@ -101,19 +103,24 @@ void Test_While()
 
 	if(once)
 	{
-		printf("data1\tdata2\tdata3\tdata4\r\n");
+//		printf("data1\tdata2\tdata3\tdata4\r\n");
 		once = 0;
 	}
-	if(HAL_GetTick()-timeStamp >= 200)
+	if(HAL_GetTick()-timeStamp >= 500)
 	{
 		data1 = HAL_GetTick()/1000;
 		data2 = HAL_GetTick()/100;
 		data3 = HAL_GetTick()/10;
 		data4 = HAL_GetTick();
-		printf("%d\t%d\t%d\t%d\r\n", data1, data2,data3,data4);
+		HAL_GPIO_TogglePin(GPIOA, LED1_Pin);
+		HAL_GPIO_TogglePin(GPIOA, LED2_Pin);
+		HAL_GPIO_TogglePin(GPIOA, LED3_Pin);
+//		printf("%d\t%d\t%d\t%d\r\n", data1, data2,data3,data4);
 		timeStamp = HAL_GetTick();
 
 	}
+
+	Test_Tx_To_RasPi();
 }
 
 
