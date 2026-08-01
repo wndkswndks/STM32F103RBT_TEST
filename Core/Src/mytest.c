@@ -106,7 +106,7 @@ void Test_While()
 //		printf("data1\tdata2\tdata3\tdata4\r\n");
 		once = 0;
 	}
-	if(HAL_GetTick()-timeStamp >= 500)
+	if(HAL_GetTick()-timeStamp >= 100)
 	{
 		data1 = HAL_GetTick()/1000;
 		data2 = HAL_GetTick()/100;
