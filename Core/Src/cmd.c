@@ -65,6 +65,7 @@ void Tx_To_RasPi_form(uint8_t num, char*str)
 
 	len = snprintf(buff, sizeof(buff), "[<%u,%s>]", num, str);
 	HAL_UART_Transmit(&huart1, buff, len, 100);
+	HAL_UART_Transmit(&huart2, buff, len, 100);
 	HAL_Delay(50);
 }
 void Tx_To_RasPi(char*txStr)
@@ -74,11 +75,21 @@ void Tx_To_RasPi(char*txStr)
 
 	len = sprintf(buff,"%s",txStr);
 	HAL_UART_Transmit(&huart1, buff, len, 100);
+	HAL_UART_Transmit(&huart2, buff, len, 100);
 }
+#define	CMD_CTRL_TIME_REQ		"[<time>]"
+#define	CMD_CTRL_GW_IP_REQ		"[<gwip>]"
+#define	CMD_CTRL_BOOT			"[<boot>]"
 
 void Test_RasPi_boot()
 {
+//	Tx_To_RasPi(CMD_CTRL_TIME_REQ);
+//	HAL_Delay(700);
+//	Tx_To_RasPi(CMD_CTRL_GW_IP_REQ);
+//	HAL_Delay(700);
 	Tx_To_RasPi("[<boot>]");
+//	HAL_Delay(700);
+
 }
 uint8_t  dq;
 void Test_Tx_To_RasPi()

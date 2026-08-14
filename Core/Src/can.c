@@ -62,17 +62,17 @@ void MX_CAN_Init(void)
     Error_Handler();
   }
   /* USER CODE BEGIN CAN_Init 2 */
-  // ¸ðµç can¸Þ½ÃÁö¸¦ ¹ÞÀ»¼öÀÖ´Â ÇÊÅÍ ±âÈï stm8 BMS¿Í Åë½ÅÇÏ±â À§ÇØ ¼³Á¤ÇÔ
+  // ï¿½ï¿½ï¿½ canï¿½Þ½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ö´ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ stm8 BMSï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½Ï±ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     CAN_FilterTypeDef can_filter;
     can_filter.FilterActivation = CAN_FILTER_ENABLE;
     can_filter.FilterBank = 0;  // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Å© ï¿½ï¿½È£, ï¿½Ê¿ä¿¡ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
     can_filter.FilterFIFOAssignment = CAN_FILTER_FIFO0;
-    can_filter.FilterIdHigh = 0x0000;   // STM8 ï¿½ï¿½ï¿½ï¿½ï¿?ï¿½ï¿½Ä¡ï¿½Ïµï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
+    can_filter.FilterIdHigh = 0x0000;   // STM8 ï¿½ï¿½ï¿½ï¿½ï¿½?ï¿½ï¿½Ä¡ï¿½Ïµï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
     can_filter.FilterIdLow = 0x0000;
     can_filter.FilterMaskIdHigh = 0x0000;
     can_filter.FilterMaskIdLow = 0x0000;
-    can_filter.FilterMode = CAN_FILTERMODE_IDMASK;  // ID ï¿½ï¿½ï¿½ï¿½Å© ï¿½ï¿½ï¿?
-    can_filter.FilterScale = CAN_FILTERSCALE_32BIT; // 32ï¿½ï¿½Æ® ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿?
+    can_filter.FilterMode = CAN_FILTERMODE_IDMASK;  // ID ï¿½ï¿½ï¿½ï¿½Å© ï¿½ï¿½ï¿½?
+    can_filter.FilterScale = CAN_FILTERSCALE_32BIT; // 32ï¿½ï¿½Æ® ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½?
 
     HAL_CAN_ConfigFilter(&hcan, &can_filter);
 
@@ -274,12 +274,12 @@ void Can_FillterNew()
     can_filter.FilterActivation = CAN_FILTER_ENABLE;
     can_filter.FilterBank = 0;  // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Å© ï¿½ï¿½È£, ï¿½Ê¿ä¿¡ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
     can_filter.FilterFIFOAssignment = CAN_FILTER_FIFO0;
-    can_filter.FilterIdHigh = 0x0000;   // STM8 ï¿½ï¿½ï¿½ï¿½ï¿?ï¿½ï¿½Ä¡ï¿½Ïµï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
+    can_filter.FilterIdHigh = 0x0000;   // STM8 ï¿½ï¿½ï¿½ï¿½ï¿½?ï¿½ï¿½Ä¡ï¿½Ïµï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
     can_filter.FilterIdLow = 0x0000;
     can_filter.FilterMaskIdHigh = 0x0000;
     can_filter.FilterMaskIdLow = 0x0000;
-    can_filter.FilterMode = CAN_FILTERMODE_IDMASK;  // ID ï¿½ï¿½ï¿½ï¿½Å© ï¿½ï¿½ï¿?
-    can_filter.FilterScale = CAN_FILTERSCALE_32BIT; // 32ï¿½ï¿½Æ® ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿?
+    can_filter.FilterMode = CAN_FILTERMODE_IDMASK;  // ID ï¿½ï¿½ï¿½ï¿½Å© ï¿½ï¿½ï¿½?
+    can_filter.FilterScale = CAN_FILTERSCALE_32BIT; // 32ï¿½ï¿½Æ® ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½?
 
     HAL_CAN_ConfigFilter(&hcan, &can_filter);
 
